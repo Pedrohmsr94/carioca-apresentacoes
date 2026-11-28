@@ -180,6 +180,13 @@ section:last-of-type { border-bottom: 0; }
 .unk { margin-top: 18px; font-size: .94rem; background: var(--warn-soft); padding: 12px 14px; border-radius: 6px; max-width: 74ch; }
 .unk b { color: var(--warn); }
 
+/* botões que baixam o contrato do Drive */
+.dl { display: flex; flex-wrap: wrap; gap: 8px; max-width: 312px; }
+.drive { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 14px; border-radius: 6px; background: var(--green); color: var(--card); font-weight: 600; line-height: 1.2; text-decoration: none; }
+.drive:hover { filter: brightness(1.1); }
+.drive svg { flex: none; width: 18px; height: 18px; }
+.small { font-size: .92rem; color: var(--muted); }
+
 /* tabela dos avisos */
 .cmp { margin-top: 26px; overflow-x: auto; }
 .cmp table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: .95rem; }
@@ -249,7 +256,14 @@ section:last-of-type { border-bottom: 0; }
     <p class="lead">O cadastro é no computador. O Nubank e a selfie, no celular.</p>
     <ul class="steps">
       <li class="step"><label class="done"><input type="checkbox" id="a1" aria-label="Separado"><span class="tick" data-n=""></span></label><div class="txt"><p>Seu <b>RG ou sua CNH de papel</b>, dentro da validade e com o CPF impresso. Print da CNH digital a Kiwify recusa.</p></div></li>
-      <li class="step"><label class="done"><input type="checkbox" id="a2" aria-label="Separado"><span class="tick" data-n=""></span></label><div class="txt"><p>As <b>4 imagens do contrato social</b> que o Pedro te mandou, salvas no computador. São os arquivos que começam com contrato-social-1-de-4 até 4-de-4. A Kiwify não aceita o PDF.</p></div></li>
+      <li class="step"><label class="done"><input type="checkbox" id="a2" aria-label="Separado"><span class="tick" data-n=""></span></label><div class="txt"><p>As <b>4 imagens do contrato social</b>, baixadas no computador. Clique nos quatro botões: cada um baixa uma imagem direto pra pasta Downloads, com o nome contrato-social-1-de-4 até 4-de-4. A Kiwify não aceita o PDF.</p>
+        <div class="dl">
+          <a class="drive" href="https://drive.google.com/uc?export=download&amp;id=1xkODtbOizP55RCnoWL6ttYX5n2jb2fQs"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Baixar 1 de 4</a>
+          <a class="drive" href="https://drive.google.com/uc?export=download&amp;id=1-wClQphTkKyTqLeIVH6WGj7dLtN8zqZC"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Baixar 2 de 4</a>
+          <a class="drive" href="https://drive.google.com/uc?export=download&amp;id=1lC_hw8cgxWx7GvLJ9aN2YiJ1MehogTHP"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Baixar 3 de 4</a>
+          <a class="drive" href="https://drive.google.com/uc?export=download&amp;id=12ILZKygl99A-gtfR7szbyLRDYBz5oO3C"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Baixar 4 de 4</a>
+        </div>
+        <p class="small">As imagens estão numa <a href="https://drive.google.com/drive/folders/1sTAKPwgUrvmmhPstmSULNLZViXQ3ShXf" target="_blank" rel="noopener">pasta do Drive</a>, aberta só até o fim do cadastro. Depois o Pedro fecha.</p></div></li>
       <li class="step"><label class="done"><input type="checkbox" id="a3" aria-label="Separado"><span class="tick" data-n=""></span></label><div class="txt"><p>O <b>cartão CNPJ</b>, pra copiar o endereço da sede.</p></div></li>
       <li class="step"><label class="done"><input type="checkbox" id="a4" aria-label="Separado"><span class="tick" data-n=""></span></label><div class="txt"><p>O <b>nome completo da sua mãe</b>, escrito igual ao do documento.</p></div></li>
       <li class="step"><label class="done"><input type="checkbox" id="a5" aria-label="Separado"><span class="tick" data-n=""></span></label><div class="txt"><p>O <b>e-mail e a senha da Kiwify</b> da RunnersFit. O Daniel te passa.</p></div></li>
@@ -350,7 +364,14 @@ section:last-of-type { border-bottom: 0; }
       <ol class="steps">
         <li class="step"><label class="done"><input type="checkbox" id="k4" aria-label="Passo 4 feito"><span class="tick" data-n="4"></span></label><div class="txt"><p>Em <b>Dados da empresa</b>: Razão Social <b>RUNNERSFIT LTDA</b> e CNPJ <b class="num">63.498.714/0001-91</b>.</p></div></li>
         <li class="step"><label class="done"><input type="checkbox" id="k5" aria-label="Passo 5 feito"><span class="tick" data-n="5"></span></label><div class="txt"><p>Em <b>Dados do administrador da empresa</b>, os seus: nome completo igual ao documento, CPF, data de nascimento, celular com DDD e o nome completo da sua mãe.</p></div></li>
-        <li class="step"><label class="done"><input type="checkbox" id="k6" aria-label="Passo 6 feito"><span class="tick" data-n="6"></span></label><div class="txt"><p>Em <b>Documentos da empresa</b>, clique em “Selecione do computador” e escolha as 4 imagens do contrato de uma vez: segure Ctrl e clique em cada uma. Também dá pra arrastar as 4 pro quadro. Espere as 4 aparecerem na tela.</p></div></li>
+        <li class="step"><label class="done"><input type="checkbox" id="k6" aria-label="Passo 6 feito"><span class="tick" data-n="6"></span></label><div class="txt"><p>Em <b>Documentos da empresa</b>, clique em “Selecione do computador”, abra a pasta <b>Downloads</b> e escolha as 4 imagens do contrato de uma vez: segure Ctrl e clique em cada uma. Também dá pra arrastar as 4 pro quadro. Espere as 4 aparecerem na tela.</p>
+          <p>Ainda não baixou? Clique nos quatro botões antes:</p>
+          <div class="dl">
+            <a class="drive" href="https://drive.google.com/uc?export=download&amp;id=1xkODtbOizP55RCnoWL6ttYX5n2jb2fQs"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Baixar 1 de 4</a>
+            <a class="drive" href="https://drive.google.com/uc?export=download&amp;id=1-wClQphTkKyTqLeIVH6WGj7dLtN8zqZC"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Baixar 2 de 4</a>
+            <a class="drive" href="https://drive.google.com/uc?export=download&amp;id=1lC_hw8cgxWx7GvLJ9aN2YiJ1MehogTHP"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Baixar 3 de 4</a>
+            <a class="drive" href="https://drive.google.com/uc?export=download&amp;id=12ILZKygl99A-gtfR7szbyLRDYBz5oO3C"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Baixar 4 de 4</a>
+          </div></div></li>
         <li class="step"><label class="done"><input type="checkbox" id="k7" aria-label="Passo 7 feito"><span class="tick" data-n="7"></span></label><div class="txt"><p>Marque “Confirmo que o responsável acima está autorizado(a) a representar a empresa conforme o contrato social”.</p></div></li>
         <li class="step"><label class="done"><input type="checkbox" id="k8" aria-label="Passo 8 feito"><span class="tick" data-n="8"></span></label><div class="txt"><p>Confira tudo antes de seguir, porque a Kiwify avisa: “Você não pode alterar esses dados depois”. Aí clique em <b>Continuar</b>.</p></div></li>
       </ol>
@@ -463,6 +484,7 @@ section:last-of-type { border-bottom: 0; }
           <tr><td>“Já existe uma conta associada a este CPF”</td><td data-label="O que quer dizer">Seu CPF já tem uma conta de produtora na Kiwify.</td><td data-label="O que fazer">Não crie outra. Chame o suporte no botão verde redondo, no canto de baixo da tela, e avise o Pedro.</td></tr>
           <tr><td>“Você precisa verificar a sua identidade antes de alterar os dados bancários”</td><td data-label="O que quer dizer">Falta o documento e a selfie.</td><td data-label="O que fazer">Faça o passo 3 primeiro.</td></tr>
           <tr><td>Documento ou selfie recusados</td><td data-label="O que quer dizer">Algum item da lista do passo 3.</td><td data-label="O que fazer">Confira a lista e repita, de preferência com a CNH.</td></tr>
+          <tr><td>O botão de baixar o contrato pede login ou diz que você precisa de acesso</td><td data-label="O que quer dizer">A pasta do Drive já foi fechada.</td><td data-label="O que fazer">Peça pro Pedro abrir de novo.</td></tr>
           <tr><td>Qualquer outra tela</td><td data-label="O que quer dizer">Algo que não estava aqui.</td><td data-label="O que fazer">Pare, tire print e mande pro Pedro antes de clicar. Os dados da empresa não mudam depois.</td></tr>
         </tbody>
       </table>
@@ -491,7 +513,7 @@ section:last-of-type { border-bottom: 0; }
 <footer class="foot">
   <div class="wrap">
     <p><b>Depois que a Kiwify aprovar,</b> o Pedro e o Daniel fazem a coprodução e uma compra de teste, no Pix e no cartão.</p>
-    <p>Feito pela Carioca's Consultoria em 27/11/2026, com as telas da Kiwify desse dia. As caixas marcadas ficam salvas só neste aparelho.</p>
+    <p>Feito pela Carioca's Consultoria em 27/11/2026, com as telas da Kiwify desse dia. Os botões do contrato entraram em 28/11. As caixas marcadas ficam salvas só neste aparelho.</p>
   </div>
 </footer>
 
