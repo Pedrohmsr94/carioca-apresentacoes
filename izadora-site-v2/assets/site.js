@@ -94,7 +94,7 @@
   // cartões que assentam como papel, um depois do outro
   const ioAssenta = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('escrito'); ioAssenta.unobserve(e.target); } }), { threshold: .18, rootMargin: '0px 0px -4% 0px' });
   if (!reduz) {
-    $$('.momentos > li, .acervo > li, .escada > li, .numeros > li, .fora > div, .tres-jeitos > li, .respostas > li').forEach(el => {
+    $$('.momentos > li, .acervo > li, .escada > li, .fora > div, .tres-jeitos > li, .respostas > li').forEach(el => {
       const i = [...el.parentElement.children].indexOf(el);
       el.classList.add('assenta'); el.style.setProperty('--d', (i % 6 * .09).toFixed(2) + 's');
       ioAssenta.observe(el);
@@ -109,23 +109,6 @@
       svg.classList.add('desenha'); ioIlu.observe(svg);
     });
   }
-
-  // números que contam até o valor (o contador do raivcoo, sem pressa)
-  const ioConta = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return; ioConta.unobserve(e.target);
-    const b = e.target, alvo = +b.dataset.alvo, dec = +b.dataset.dec, suf = b.dataset.suf, t0 = performance.now(), dur = 1500;
-    const fmt = (v) => v.toFixed(dec).replace('.', ',') + suf;
-    const passo = (t) => { const k = Math.min(1, (t - t0) / dur), e2 = 1 - Math.pow(1 - k, 3); b.textContent = fmt(alvo * e2); if (k < 1) requestAnimationFrame(passo); else b.textContent = b.dataset.final; };
-    requestAnimationFrame(passo);
-  }), { threshold: .6 });
-  $$('.numero b, .caixa--dado b.n').forEach(b => {
-    const txt = b.textContent.trim(), m = txt.match(/^(\d+)(?:,(\d+))?(%?)$/);
-    if (!m || reduz) return;
-    b.dataset.final = txt; b.dataset.alvo = m[1] + (m[2] ? '.' + m[2] : ''); b.dataset.dec = m[2] ? m[2].length : 0; b.dataset.suf = m[3];
-    b.setAttribute('aria-label', txt);
-    b.textContent = (0).toFixed(m[2] ? m[2].length : 0).replace('.', ',') + m[3];
-    ioConta.observe(b);
-  });
 
   // a luz que segue o cursor nos cartões (a lâmpada do raivcoo)
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
@@ -227,6 +210,9 @@
     });
   };
   abasTablist($('.estacoes'), '.estacao', (aba) => {
+    $$('.estacoes .ponto[data-laco]').forEach(p => p.removeAttribute('data-laco'));
+    const pt = aba.querySelector('.ponto'); if (pt) pt.setAttribute('data-laco', '15');
+    document.dispatchEvent(new Event('fio:refaz'));
     if (matchMedia('(max-width: 979px)').matches) {
       const p = document.getElementById(aba.getAttribute('aria-controls'));
       const r = p.getBoundingClientRect();
@@ -387,6 +373,9 @@
       const rx = innerWidth < 900 ? FAMILIA.rx * 1.07 : FAMILIA.rx;
       P.push(pontoNaFoto(FAMILIA.cx + Math.cos(t) * rx * k, FAMILIA.cy + Math.sin(t) * FAMILIA.ry * k));
     }
+    // a caneta começa dentro da tela: o que cairia fora da borda direita não é desenhado
+    const W = document.documentElement.clientWidth;
+    while (P.length > 3 && P[0].x > W - 24) P.shift();
     return P;
   };
   // um círculo de caneta em volta de um ponto (ou de uma palavra), como quem marca uma data
@@ -396,6 +385,16 @@
       { x: c.x - rx * .25, y: c.y - ry * 1.08 }, { x: c.x + rx * 1.02, y: c.y - ry * .2 }, { x: c.x + rx * .12, y: c.y + ry * 1.02 },
       { x: c.x - rx * 1.06, y: c.y + ry * .1 }, { x: c.x - rx * .1, y: c.y - ry * .96 }, { x: c.x + rx * .55, y: c.y - ry * .78 },
     ];
+  };
+  // uma volta inteira em torno de uma palavra ou de uma caixa: entra pela esquerda, roda no
+  // sentido do relógio, cruza o próprio começo e sai de novo pela esquerda, de volta ao trilho
+  const lacoLargo = (c, rx, ry) => {
+    const P = [];
+    for (let a = 190; a <= 560; a += 20) {
+      const t = a * Math.PI / 180, k = 1 + Math.sin(a * .045) * .03;
+      P.push({ x: c.x + Math.cos(t) * rx * k, y: c.y + Math.sin(t) * ry * k });
+    }
+    return P;
   };
   // coração num traço só: chega por baixo, sobe pelo lado esquerdo, faz os dois
   // lobos, volta à ponta e sai num floreio, como quem assina um bilhete
@@ -443,6 +442,36 @@
     $$('[data-fio]').forEach(n => {
       const tipo = n.dataset.fio;
       if (tipo === 'fim' || n.offsetParent === null && !n.classList.contains('no') && !n.closest('.ano')) return;
+      if (tipo === 'sublinha') {
+        // duas passadas de caneta sob a última linha da frase, como quem grifa o que importa.
+        // A caneta entra já na altura do grifo, pela beirada da linha inteira (rótulo e frase),
+        // pra nunca atravessar letra; a volta fica só sob a frase e sai por baixo do rótulo.
+        const rg = document.createRange(); rg.selectNodeContents(n);
+        const ls = [...rg.getClientRects()].filter(r => r.width > 2);
+        if (!ls.length) return;
+        const ln = ls[ls.length - 1], yU = ln.bottom + scrollY + 3, L = ln.left, R = ln.right;
+        if (yU < ultimoY - 4) return;
+        const linhaToda = n.closest('.item'), Lr = Math.min(L, linhaToda ? linhaToda.getBoundingClientRect().left - 8 : L);
+        P.push({ x: trilhoX, y: yU - 90 }, { x: trilhoX + 6, y: yU - 30 }, { x: Lr - 20, y: yU + 1 }, { x: Lr, y: yU + 3 },
+               { x: (Lr + R) / 2, y: yU + 4.5 }, { x: R + 10, y: yU + 2.5 }, { x: R - 18, y: yU + 8.5 }, { x: (L + R) / 2 + 10, y: yU + 10 },
+               { x: L - 6, y: yU + 10 }, { x: Lr + 4, y: yU + 10.5 }, { x: Lr - 22, y: yU + 22 }, { x: trilhoX + 12, y: yU + 66 }, { x: trilhoX, y: yU + 120 });
+        ultimoY = Math.max(ultimoY, yU + 120);
+        return;
+      }
+      if (n.dataset.laco === 'texto' || n.dataset.laco === 'caixa') {
+        const alvo = n.dataset.lacoAlvo ? n.querySelector(n.dataset.lacoAlvo) || n : n;
+        let r = alvo.getBoundingClientRect();
+        if (n.dataset.laco === 'texto') { const rg = document.createRange(); rg.selectNodeContents(n); const tr = rg.getBoundingClientRect(); if (tr.width) r = tr; }
+        const cc = { x: r.left + r.width / 2, y: r.top + scrollY + r.height / 2 };
+        if (cc.y < ultimoY - 4) return;
+        let rx = r.width / 2 + (mob ? 12 : 18); const ry = r.height / 2 + (mob ? 10 : 13);
+        rx = Math.min(rx, (W - 10) / 2); cc.x = Math.min(Math.max(cc.x, rx * 1.03 + 4), W - rx * 1.03 - 4);
+        P.push({ x: trilhoX, y: cc.y - ry - 70 }, { x: trilhoX + 6, y: cc.y - ry * 1.15 });
+        lacoLargo(cc, rx, ry).forEach(p => P.push(p));
+        P.push({ x: trilhoX + 12, y: cc.y + ry * .85 }, { x: trilhoX, y: cc.y + ry + 70 });
+        ultimoY = Math.max(ultimoY, cc.y + ry + 70);
+        return;
+      }
       const c = centro(n);
       if (tipo === '2') {
         if (mob) { c.x = trilhoX; }
@@ -456,7 +485,7 @@
           if (!vertical) P.push(c); else P.push({ x: trilhoX, y: cc.y - r.height * 1.6 }, { x: trilhoX + 14, y: cc.y - r.height * .95 });
           laco(cc, r.width / 2 + (mob ? 12 : 16), r.height / 2 + (mob ? 9 : 11)).forEach(p => P.push(p));
           if (vertical) P.push({ x: trilhoX, y: cc.y + r.height });
-        } else laco(c, +n.dataset.laco || 18).forEach(p => P.push(p));
+        } else { const rr = +n.dataset.laco || 18; c.x = Math.max(c.x, rr * 1.06 + 3); laco(c, rr).forEach(p => P.push(p)); }
       } else P.push(c);
       if (anos && tipo === '2' && !mob && n === pontosAno[pontosAno.length - 1]) {
         P.push({ x: ar.right + 26, y: eixo + 30 }, { x: ar.right + 30, y: baseAnos - 24 }, { x: ar.right + 4, y: baseAnos + 20 },
@@ -557,4 +586,5 @@
   // a linha começa assim que a foto chega; quando as fontes entram, ela se refaz no lugar certo
   imgPronta().then(() => setTimeout(preparar, 30));
   fontes().then(() => { if (ok) montar(); });
+  document.addEventListener('fio:refaz', () => { if (ok) montar(); });
 })();
