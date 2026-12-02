@@ -71,6 +71,10 @@ h1 em,h2 em,h3 em,.cada-um__frase em{color:var(--coral-tit)}
 @property --tinta-p{syntax:'<percentage>';inherits:false;initial-value:106%}
 .js .tinta{--tinta-p:-8%;-webkit-mask-image:linear-gradient(90deg,#000 var(--tinta-p),transparent calc(var(--tinta-p) + 7%));mask-image:linear-gradient(90deg,#000 var(--tinta-p),transparent calc(var(--tinta-p) + 7%));transition:--tinta-p var(--dur,1.5s) cubic-bezier(.45,.05,.35,1) var(--atraso,0s)}
 .js .tinta.escrito{--tinta-p:106%}
+/* a máscara corta no limite da caixa, e a letra manuscrita desce além dela (a perna do z de Izadora): a caixa cresce pra baixo sem mexer no layout */
+.js .tinta{padding-bottom:.32em;margin-bottom:-.32em}
+/* a linha mede os cartões como se já tivessem assentado (o laço do selo saía torto quando media no meio da animação) */
+.medindo .assenta{translate:none!important;rotate:none!important;transition:none!important}
 
 /* marca-texto: a tinta passa por cima do que importa */
 .realce{background-image:linear-gradient(transparent 60%,rgba(224,122,98,.3) 60%,rgba(224,122,98,.3) 92%,transparent 92%);background-repeat:no-repeat;background-size:100% 100%;padding:0 .06em;-webkit-box-decoration-break:clone;box-decoration-break:clone}

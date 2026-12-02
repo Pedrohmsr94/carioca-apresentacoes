@@ -442,7 +442,9 @@
   const montar = () => {
     // encolhe o desenho antes de medir: senão a página nunca diminui depois que a fonte carrega
     svg.style.height = '0px'; svg.setAttribute('height', 0);
-    const doc = document.documentElement, H = doc.scrollHeight, W = doc.clientWidth;
+    const doc = document.documentElement;
+    doc.classList.add('medindo');
+    const H = doc.scrollHeight, W = doc.clientWidth;
     svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     svg.style.height = H + 'px';
     const mob = W < 900;
@@ -538,6 +540,7 @@
     // o fim: um coração antes da assinatura
     const fim = $('[data-fio="fim"]');
     if (fim) { const c = centro(fim), s = mob ? 15 : 21; c.x = trilhoX; P.push({ x: c.x, y: c.y - s * 2.4 }); coracao({ x: c.x + s * 1.25, y: c.y }, s).forEach(p => P.push(p)); }
+    doc.classList.remove('medindo');
     if (P.length < 2) { linha.setAttribute('d', ''); comp = 0; return; }
 
     const { d, S } = curva(P);
