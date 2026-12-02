@@ -177,8 +177,7 @@ h1 em,h2 em,h3 em,.cada-um__frase em{color:var(--coral-tit)}
 .jeito{display:grid;grid-template-columns:76px minmax(0,1fr);gap:18px 22px;align-items:start;padding:22px 0;border-bottom:1px solid var(--fina)}
 .jeito__foto{width:76px;height:94px;object-fit:cover;background:#fff;padding:5px 5px 12px;border-radius:2px;box-shadow:0 10px 16px -12px rgba(40,46,56,.45),0 1px 3px rgba(40,46,56,.1);rotate:var(--r,0deg);transition:rotate .6s var(--ease),transform .6s var(--ease)}
 .jeito:hover .jeito__foto{rotate:0deg;transform:translateY(-3px) scale(1.04)}
-.jeito h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;font-size:clamp(1.4rem,1.15rem + .9vw,1.85rem)}
-.jeito h3 .mao{font-size:.95rem;letter-spacing:0}
+.jeito h3{font-size:clamp(1.4rem,1.15rem + .9vw,1.85rem)}
 .jeito p{margin-top:6px;color:var(--tinta-2);line-height:1.55;max-width:46ch}
 .jeito--primeiro h3{color:var(--azul-tit)}
 .jeito--primeiro .jeito__foto{width:76px}
@@ -277,6 +276,11 @@ h1 em,h2 em,h3 em,.cada-um__frase em{color:var(--coral-tit)}
 .estacao .laco{position:absolute;left:calc(var(--trilho) - var(--trilho-esp) - 21px);top:50%;width:42px;height:42px;margin-top:-21px;overflow:visible;pointer-events:none}
 .estacao .laco circle{fill:none;stroke:var(--coral);stroke-width:1.5;stroke-linecap:round;stroke-dasharray:132;stroke-dashoffset:132;transition:stroke-dashoffset .9s cubic-bezier(.45,.05,.35,1)}
 .estacao[aria-selected="true"] .laco circle{stroke-dashoffset:10}
+/* no celular o ponto mora no trilho, colado na borda: o anel não cabe e sairia cortado. O ponto cheio marca a escolha */
+@media (max-width:899px){.estacao .laco{display:none}}
+/* no celular o cartão de chamada ocupa a largura toda e cobriria o coração do fim: ele sobe pra cima do cartão,
+   como no início (.papelado > * deixaria a âncora em position:relative, daí o absolute) */
+@media (max-width:899px){.chamada > .no[data-fio="fim"]{position:absolute!important;top:-34px!important;bottom:auto!important}}
 .painel{position:relative;background:#fff;border:1px solid var(--fina);border-radius:22px;padding:clamp(26px,3.4vw,46px);box-shadow:0 30px 50px -40px rgba(29,58,83,.45)}
 .painel[hidden]{display:none}
 .painel .fala{font-family:var(--display);font-weight:500;font-size:var(--t-fala);line-height:1.12;letter-spacing:-.024em;max-width:20em;color:var(--azul-tit);text-wrap:balance}
@@ -366,7 +370,7 @@ h1 em,h2 em,h3 em,.cada-um__frase em{color:var(--coral-tit)}
 .perguntas details::details-content{height:0;overflow:clip;transition:height .5s var(--ease),content-visibility .5s allow-discrete}
 .perguntas details[open]::details-content{height:auto}
 .perguntas .resposta p{color:var(--tinta-2);line-height:1.62}
-.perguntas .aviso{margin-top:26px;font-size:.9rem;color:var(--tinta-2);max-width:62ch}
+.perguntas__aviso{margin-top:26px;font-size:.9rem;color:var(--tinta-2);max-width:62ch}
 
 /* ---------- contato ---------- */
 .contato__grade{display:grid;gap:clamp(40px,5vw,72px);align-items:center}
@@ -545,9 +549,11 @@ h2.entre-fios::before,h2.entre-fios::after{content:'';flex:1;height:1px;backgrou
 .crenca__texto p{margin-top:20px;font-family:var(--display);font-variation-settings:'opsz' 36;font-weight:400;font-size:clamp(1.18rem,1rem + .7vw,1.55rem);line-height:1.42;letter-spacing:-.008em;max-width:38ch}
 .crenca__texto p + p{margin-top:14px}
 .crenca__texto .mao{display:block;margin-top:18px;font-family:var(--mao);font-size:var(--t-mao)}
+/* no celular a frase com laço quebra em duas linhas e a volta precisa de altura pra não encostar no parágrafo de cima */
+@media (max-width:899px){.crenca__texto .mao[data-laco]{margin-top:30px;text-wrap:balance}}
 .crenca .impressa{width:min(100%,300px);justify-self:center}
 .fecho-manifesto{text-align:center;padding:clamp(96px,11vw,150px) 0}
-.fecho-manifesto p.grande{font-family:var(--display);font-weight:500;font-size:clamp(2rem,1.2rem + 3vw,3.9rem);letter-spacing:-.032em;line-height:1.06;max-width:17em;margin:0 auto;color:#F7F3EE}
+.fecho-manifesto p.grande{font-family:var(--display);font-weight:500;font-size:clamp(2rem,1.2rem + 3vw,3.9rem);letter-spacing:-.032em;line-height:1.06;max-width:17em;margin:0 auto;color:#F7F3EE;text-wrap:balance}
 .fecho-manifesto .bordao{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px 16px;margin:34px auto 0;font-family:var(--largo);font-stretch:78%;font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:1rem;color:var(--coral-azul);max-width:none}
 .fecho-manifesto .assina{display:block;margin-top:28px;font-family:var(--mao);font-weight:300;font-size:clamp(1.5rem,1.2rem + 1vw,2.1rem);color:#FFD7C7}
 .fecho-manifesto .acoes{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 22px;margin-top:40px}
@@ -576,7 +582,7 @@ h2.entre-fios::before,h2.entre-fios::after{content:'';flex:1;height:1px;backgrou
 .degrau p{color:var(--tinta-2);max-width:30ch}
 .degrau .mao{font-size:1rem}
 @media (min-width:900px){.escada::before{content:'';position:absolute;left:16%;right:16%;top:84px;border-top:1.6px dashed rgba(194,87,63,.55);z-index:0}.degrau{position:relative;z-index:1}.degrau .selo{background:var(--marfim);border-radius:50%}}
-.nevoa .degrau .selo{background:var(--nevoa)}
+.nevoa .degrau .selo{background:var(--nevoa);border-radius:50%}
 
 .ficha-s{padding:clamp(64px,8vw,108px) 0;border-top:1px solid var(--fina)}
 .ficha-s__grade{display:grid;gap:30px clamp(36px,5vw,80px)}
@@ -632,7 +638,8 @@ h2.entre-fios::before,h2.entre-fios::after{content:'';flex:1;height:1px;backgrou
 .resposta-rapida{border-top:1px solid var(--fina-2);padding-top:18px}
 .resposta-rapida h3{font-size:1.3rem}
 .resposta-rapida p{margin-top:8px;color:var(--tinta-2);line-height:1.55}
-.resposta-rapida a{display:inline-block;margin-top:8px;font-weight:600;color:var(--coral-tinta);text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:1px}
+.resposta-rapida a{display:inline-block;margin-top:8px;font-weight:600;color:var(--coral-tinta);text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:1px;transition:color .3s}
+.resposta-rapida a:hover{color:var(--azul-tit)}
 /* ---------- artigo ---------- */
 .artigo-topo{padding:clamp(120px,14vw,168px) 0 clamp(48px,6vw,72px);position:relative;overflow:hidden}
 .artigo-topo__grade{display:grid;gap:30px clamp(30px,5vw,70px);align-items:center}
@@ -742,9 +749,8 @@ h2.entre-fios::before,h2.entre-fios::after{content:'';flex:1;height:1px;backgrou
 .relato__texto p.mao{font-size:var(--t-mao);color:var(--coral-tinta);rotate:-1.5deg;margin:20px 0 22px 8px}
 .tres-jeitos{list-style:none;display:grid;gap:clamp(44px,5vw,60px)}
 @media (min-width:820px){.tres-jeitos{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(28px,3vw,48px)}}
-.tres-jeitos .impressa{width:min(100%,290px)}
-.tres-jeitos h3{margin-top:28px;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;font-size:clamp(1.5rem,1.25rem + .9vw,1.95rem)}
-.tres-jeitos h3 .mao{font-size:1rem;letter-spacing:0}
+.tres-jeitos .impressa{width:min(100%,290px);padding-bottom:11px}
+.tres-jeitos h3{margin-top:28px;font-size:clamp(1.5rem,1.25rem + .9vw,1.95rem)}
 .tres-jeitos p{margin-top:10px;color:var(--tinta-2);line-height:1.58;max-width:34ch}
 .ficha--larga{border-top:0;padding-top:0;max-width:880px;margin-inline:auto}
 @media (min-width:760px){.ficha--larga{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -808,6 +814,7 @@ h2.entre-fios::before,h2.entre-fios::after{content:'';flex:1;height:1px;backgrou
 .cartao__valor{font-family:var(--display);font-variation-settings:'opsz' 24;font-weight:500;font-size:clamp(1.08rem,1rem + .3vw,1.24rem);line-height:1.36;letter-spacing:-.008em;color:var(--azul-tit);overflow-wrap:anywhere}
 .cartao__valor a{text-decoration:underline;text-decoration-color:rgba(194,87,63,.45);text-decoration-thickness:1px;text-underline-offset:.22em;transition:text-decoration-color .3s}
 .cartao__valor a:hover{text-decoration-color:var(--coral)}
+.cartao__valor a:hover{text-decoration-color:var(--coral)}
 .cartao__miudo{font-size:.92rem;color:var(--tinta-2)}
 .cartao .link{margin-top:auto;padding-top:16px;font-size:.96rem;color:var(--azul-tit)}
 .cartao .link svg{width:16px;height:16px;vertical-align:-3px;margin-left:4px;transition:translate .4s var(--ease)}
@@ -829,7 +836,7 @@ h2.entre-fios::before,h2.entre-fios::after{content:'';flex:1;height:1px;backgrou
 /* números contados em frase, com a fonte do lado */
 .dados-texto{max-width:46rem;margin-inline:auto;display:grid;gap:clamp(18px,2.4vw,26px)}
 .dados-texto p{font-family:var(--display);font-variation-settings:'opsz' 36;font-weight:400;font-size:clamp(1.3rem,1.08rem + .95vw,1.85rem);line-height:1.38;letter-spacing:-.012em;color:var(--azul-tit);max-width:none}
-.dados-texto b.n{font-weight:600;color:var(--coral-tit);font-variant-numeric:tabular-nums}
+.dados-texto b.n{font-weight:600;color:var(--tinta-coral);font-variant-numeric:tabular-nums}
 .dados-texto cite{font-family:var(--corpo);font-style:normal;font-size:.84rem;letter-spacing:0;color:var(--tinta-2);white-space:nowrap;margin-left:.3em;vertical-align:.12em}
 .corpo b.n{font-weight:600;color:var(--azul-tit)}
 .corpo cite.fonte{font-style:normal;font-size:.84em;color:var(--tinta-2);margin-left:.3em}

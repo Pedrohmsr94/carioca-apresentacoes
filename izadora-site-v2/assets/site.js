@@ -110,6 +110,27 @@
     });
   }
 
+  // carrossel de arrastar (os momentos, no celular): o cartão que está fora da tela entra junto com o primeiro.
+  // Quem arrasta não pode dar com um cartão em branco esperando a animação começar
+  const ioTrilho = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    $$('.assenta, .sobe, .ilu.desenha, .tinta, .realce', e.target).forEach(el => el.classList.add('escrito'));
+    ioTrilho.unobserve(e.target);
+  }), { threshold: .2 });
+  if (!reduz) $$('.momentos').forEach(u => ioTrilho.observe(u));
+
+  // o papel que leva um ponto da linha avisa quando assentou, e a linha se refaz com ele no lugar final
+  // (antes de assentar ele está 26px abaixo e girado: o laço em volta do selo saía torto, em cima do título)
+  $$('.assenta').filter(el => el.matches('[data-fio]') || el.querySelector('[data-fio]')).forEach(el => {
+    const assentou = (e) => {
+      // só a transição de assentar (com .escrito) conta: na carga o cartão também transiciona, descendo pro estado de espera
+      if (e.target !== el || e.propertyName !== 'translate' || !el.classList.contains('escrito')) return;
+      el.removeEventListener('transitionend', assentou);
+      document.dispatchEvent(new Event('fio:refaz'));
+    };
+    el.addEventListener('transitionend', assentou);
+  });
+
   // a luz que segue o cursor nos cartões (a lâmpada do raivcoo)
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     $$('.momento, .postal').forEach(el => el.addEventListener('pointermove', e => {
@@ -121,11 +142,13 @@
   // nada anda sozinho: o selo gira e a faixa corre só enquanto a pessoa rola a página
   // (e voltam junto quando ela sobe). Parou de rolar, parou tudo.
   const trilhos = $$('.faixa-corrida__trilho');
-  if (!reduz && ($('.selo--gira') || trilhos.length)) {
+  const giram = $$('.selo--gira');
+  if (!reduz && (giram.length || trilhos.length)) {
     let pend = false;
     const mexe = () => {
       pend = false;
-      document.documentElement.style.setProperty('--giro', (scrollY * .14).toFixed(1));
+      // o giro vai só nos selos que giram: no <html> ele obrigava o navegador a recalcular a página inteira a cada quadro
+      const g = (scrollY * .14).toFixed(1); giram.forEach(s => s.style.setProperty('--giro', g));
       trilhos.forEach(t => { const meio = t.scrollWidth / 2; if (meio) t.style.setProperty('--fx', (-((scrollY * .42) % meio)).toFixed(1) + 'px'); });
     };
     addEventListener('scroll', () => { if (!pend) { pend = true; requestAnimationFrame(mexe); } }, { passive: true });
@@ -210,8 +233,8 @@
     });
   };
   abasTablist($('.estacoes'), '.estacao', (aba) => {
-    $$('.estacoes .ponto[data-laco]').forEach(p => p.removeAttribute('data-laco'));
-    const pt = aba.querySelector('.ponto'); if (pt) pt.setAttribute('data-laco', '15');
+    // o anel da estação escolhida é do CSS; a linha só passa pelos pontos (o laço dela por cima fazia um anel duplo).
+    // O painel novo muda a altura da página, por isso a linha se refaz
     document.dispatchEvent(new Event('fio:refaz'));
     if (matchMedia('(max-width: 979px)').matches) {
       const p = document.getElementById(aba.getAttribute('aria-controls'));
@@ -396,6 +419,17 @@
     }
     return P;
   };
+  // volta em torno de um texto: um quadrado de cantos bem redondos (superelipse de grau 4). A elipse
+  // passa por dentro dos cantos da caixa e cortava a primeira e a última letra; esta contém os cantos
+  // sem precisar ficar muito mais alta que o texto
+  const lacoTexto = (c, rx, ry) => {
+    const P = [];
+    for (let a = 190; a <= 560; a += 12) {
+      const t = a * Math.PI / 180, co = Math.cos(t), si = Math.sin(t), k = 1 + Math.sin(a * .045) * .025;
+      P.push({ x: c.x + Math.sign(co) * Math.sqrt(Math.abs(co)) * rx * k, y: c.y + Math.sign(si) * Math.sqrt(Math.abs(si)) * ry * k });
+    }
+    return P;
+  };
   // coração num traço só: chega por baixo, sobe pelo lado esquerdo, faz os dois
   // lobos, volta à ponta e sai num floreio, como quem assina um bilhete
   const coracao = (c, s) => [
@@ -464,11 +498,19 @@
         if (n.dataset.laco === 'texto') { const rg = document.createRange(); rg.selectNodeContents(n); const tr = rg.getBoundingClientRect(); if (tr.width) r = tr; }
         const cc = { x: r.left + r.width / 2, y: r.top + scrollY + r.height / 2 };
         if (cc.y < ultimoY - 4) return;
-        let rx = r.width / 2 + (mob ? 12 : 18); const ry = r.height / 2 + (mob ? 10 : 13);
+        let rx = r.width / 2 + (mob ? 12 : 18), ry = r.height / 2 + (mob ? 10 : 13);
         rx = Math.min(rx, (W - 10) / 2); cc.x = Math.min(Math.max(cc.x, rx * 1.03 + 4), W - rx * 1.03 - 4);
+        const ehTexto = n.dataset.laco === 'texto';
+        if (ehTexto) {
+          // a volta tem que conter os cantos da caixa: (a/rx)^4 + (b/ry)^4 <= 1. Com a largura no teto
+          // (celular, frase em duas linhas) quem cresce é a altura
+          const a = r.width / 2 + 3, b = r.height / 2 + 3, q = 1 - Math.pow(Math.min(.96, a / rx), 4);
+          ry = Math.max(ry, b / Math.pow(q, .25));
+        }
         P.push({ x: trilhoX, y: cc.y - ry - 70 }, { x: trilhoX + 6, y: cc.y - ry * 1.15 });
-        lacoLargo(cc, rx, ry).forEach(p => P.push(p));
-        P.push({ x: trilhoX + 12, y: cc.y + ry * .85 }, { x: trilhoX, y: cc.y + ry + 70 });
+        (ehTexto ? lacoTexto : lacoLargo)(cc, rx, ry).forEach(p => P.push(p));
+        // no texto a saída desce colada no trilho: em diagonal ela raspava a primeira letra da linha de baixo
+        P.push(ehTexto ? { x: trilhoX + 4, y: cc.y + ry * 1.05 } : { x: trilhoX + 12, y: cc.y + ry * .85 }, { x: trilhoX, y: cc.y + ry + 70 });
         ultimoY = Math.max(ultimoY, cc.y + ry + 70);
         return;
       }
@@ -549,7 +591,9 @@
     if (reduz) { desenhado = comp; pintar(); return; }
     alvoDesenho = alcance();
     if (!introFeita) return;
-    if (imediato) { desenhado = Math.max(desenhado, alvoDesenho); pintar(); return; }
+    // linha refeita: o comprimento já desenhado era de outro caminho e não se compara com o novo.
+    // A ponta vai direto pro ponto de leitura (com o max, ela passava do ponto e se apagava na rolagem seguinte)
+    if (imediato) { desenhado = alvoDesenho; pintar(); return; }
     if (!rafId) rafId = requestAnimationFrame(seguir);
   };
   const seguir = () => {
@@ -576,9 +620,11 @@
     if (ok) return; ok = true;
     montar(); intro();
     addEventListener('scroll', () => atualizar(), { passive: true });
-    let t = null;
+    let t = null, largura = innerWidth;
     const re = () => { clearTimeout(t); t = setTimeout(montar, 140); };
-    addEventListener('resize', re);
+    // no celular a barra do navegador some e volta durante a rolagem, e isso dispara resize só na altura:
+    // aí basta reposicionar a ponta (se o conteúdo mudar de tamanho, o ResizeObserver refaz a linha)
+    addEventListener('resize', () => { if (innerWidth === largura) { atualizar(); return; } largura = innerWidth; re(); });
     new ResizeObserver(re).observe(document.body);
   };
   const fontes = () => (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve());

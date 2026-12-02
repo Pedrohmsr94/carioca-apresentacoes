@@ -8,7 +8,7 @@
 - [Sobre](https://pedrohmsr94.github.io/carioca-apresentacoes/izadora-site-v2/sobre.html): a história, a formação e o jeito de atender.
 - [Manifesto](https://pedrohmsr94.github.io/carioca-apresentacoes/izadora-site-v2/manifesto.html): as crenças que guiam o trabalho.
 - [Serviços](https://pedrohmsr94.github.io/carioca-apresentacoes/izadora-site-v2/servicos.html): orientação, diagnóstico "O que é seu", planejamento matrimonial, testamento e sucessão, acordo entre o casal e governança da família; inclui como funciona.
-- [Conteúdos](https://pedrohmsr94.github.io/carioca-apresentacoes/izadora-site-v2/conteudos/index.html): direito de família explicado em português.
+- [Conteúdos](https://pedrohmsr94.github.io/carioca-apresentacoes/izadora-site-v2/conteudos/index.html): artigos sobre casamento, união estável, pacto antenupcial, segunda união e testamento.
 
 ## Conteúdos
 
