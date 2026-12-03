@@ -711,6 +711,13 @@ h2.entre-fios::before,h2.entre-fios::after{content:'';flex:1;height:1px;backgrou
 .chamada h2{font-size:clamp(1.8rem,1.3rem + 1.8vw,2.8rem);max-width:16em}
 .chamada .lede{color:#E9DCD3}
 .chamada.coral-claro .lede{color:var(--tinta)}
+/* cartão final com foto impressa: no celular a foto vem em cima, pequena; no computador, ao lado do texto */
+.chamada--foto .chamada__foto{width:min(46%,170px);padding-bottom:11px;margin-bottom:6px}
+@media (min-width:820px){
+  .chamada--foto{grid-template-columns:minmax(0,1fr) auto;column-gap:clamp(32px,4vw,64px)}
+  .chamada--foto > :not(.chamada__foto):not(.no){grid-column:1}
+  .chamada--foto .chamada__foto{grid-column:2;grid-row:1 / span 4;align-self:center;width:clamp(180px,18vw,230px);margin:0}
+}
 
 /* texto do rodapé pra busca, com "ler mais" (o "ver mais" da Farm) */
 .sobre-site{grid-column:1/-1;border-top:1px solid rgba(244,241,236,.14);padding-top:22px;font-size:.9rem;color:var(--marfim-azul)}
