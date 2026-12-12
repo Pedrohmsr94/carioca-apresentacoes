@@ -2,14 +2,12 @@
 
    1. O botão de WhatsApp que acompanha no celular: aparece quando o da abertura sai da tela
       e some no fecho, onde o botão grande já está.
-   2. A semana: a folhinha com as datas desta semana, que rasga uma página por dia, e o chão
-      que muda de cor com o sabor do dia.
+   2. A semana: um cartão por dia, com a data desta semana na folhinha, e o de hoje marcado.
    3. Vídeos dos pratos: carregam perto da tela, tocam só quando aparecem.
    4. O som (desligado até a pessoa ligar): o chiado dos próprios vídeos e uns barulhinhos
       feitos na hora pelo navegador, sem arquivo.
    5. A conta do tempo.
-   6. A faixa "vai bem com", que só anda quando a pessoa rola.
-   7. O alho em 3D, carregado depois que a página já pintou.
+   6. O alho em 3D, carregado depois que a página já pintou.
    Todo CTA já sai com a mensagem do WhatsApp escrita no HTML: funciona sem JavaScript. */
 (function () {
   'use strict';
@@ -88,13 +86,16 @@
 
   /* ================================================================== o botão que acompanha */
   var flutua = $('[data-flutua]'), ctaAbertura = $('[data-cta-abertura]'), fecho = $('[data-fecho]');
-  var passouAbertura = false, noFecho = false, noPote = false;
-  function mostraFlutua() { if (flutua) flutua.classList.toggle('is-visivel', passouAbertura && !noFecho && !noPote); }
+  var passouAbertura = false, noFecho = false, noPote = false, naSemana = false;
+  function mostraFlutua() { if (flutua) flutua.classList.toggle('is-visivel', passouAbertura && !noFecho && !noPote && !naSemana); }
   if (flutua && 'IntersectionObserver' in window) {
     if (ctaAbertura) new IntersectionObserver(function (es) {
       var e = es[0]; passouAbertura = !e.isIntersecting && e.boundingClientRect.top < 0; mostraFlutua();
     }).observe(ctaAbertura);
     if (fecho) new IntersectionObserver(function (es) { noFecho = es[0].isIntersecting; mostraFlutua(); }, { threshold: 0.1 }).observe(fecho);
+    // cada cartão da semana já tem o seu Pedir: o flutuante não fica por cima
+    var trilhoEl = document.querySelector('[data-trilho]');
+    if (trilhoEl) new IntersectionObserver(function (es) { naSemana = es[0].isIntersecting; mostraFlutua(); }, { threshold: 0.25 }).observe(trilhoEl);
   }
 
   /* ================================================================== topo */
@@ -119,74 +120,39 @@
     if (fimNaTela !== noPote) { noPote = fimNaTela; mostraFlutua(); }
   }
 
-  /* ================================================================== a semana e a folhinha */
-  var DIAS = [
-    { id: 'seg', nome: 'segunda-feira', nota: 'dia de alho puro', hoje: 'Hoje é segunda: dia de alho puro' },
-    { id: 'ter', nome: 'terça-feira', nota: 'dia de frango', hoje: 'Hoje é terça: dia de frango no forno' },
-    { id: 'qua', nome: 'quarta-feira', nota: 'dia de ervas finas', hoje: 'Hoje é quarta: dia de ervas finas' },
-    { id: 'qui', nome: 'quinta-feira', nota: 'dia de alho-poró', hoje: 'Hoje é quinta: dia de sopa com alho-poró' },
-    { id: 'sex', nome: 'sexta-feira', nota: 'dia de camarão', hoje: 'Hoje é sexta: dia de camarão' },
-    { id: 'sab', nome: 'sábado', nota: 'dia de feijão', hoje: 'Hoje é sábado: dia de feijão com bacon' },
-    { id: 'dom', nome: 'domingo', nota: 'mesa cheia', hoje: 'Hoje é domingo: dia de mesa cheia' }
+  /* ================================================================== a semana: um cartão por dia */
+  var HOJE = [
+    'Hoje é segunda: dia de alho puro', 'Hoje é terça: dia de frango no forno', 'Hoje é quarta: dia de ervas finas',
+    'Hoje é quinta: dia de sopa com alho-poró', 'Hoje é sexta: dia de camarão', 'Hoje é sábado: dia de feijão com bacon',
+    'Hoje é domingo: dia de mesa cheia'
   ];
-  var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   var agora = new Date();
   var idxHoje = (agora.getDay() + 6) % 7; // 0 = segunda
   var segunda = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() - idxHoje);
-
-  var bloco = $('[data-folhas]'), folhas = [];
-  if (bloco) {
-    DIAS.forEach(function (d, i) {
-      var data = new Date(segunda.getFullYear(), segunda.getMonth(), segunda.getDate() + i);
-      var f = document.createElement('div');
-      f.className = 'folha folha--' + d.id + (i === idxHoje ? ' is-hoje' : '');
-      f.style.zIndex = String(20 - i);
-      f.innerHTML = '<span class="folha__mes">' + MESES[data.getMonth()] + ' ' + data.getFullYear() + '</span>' +
-        '<span class="folha__num">' + data.getDate() + '</span>' +
-        '<span class="folha__dia">' + d.nome + '</span>' +
-        '<span class="folha__nota">' + d.nota + '</span>';
-      bloco.appendChild(f);
-      folhas.push(f);
-    });
-  }
+  var trilho = $('[data-trilho]'), cards = $$('.card');
+  cards.forEach(function (c, i) {
+    var data = new Date(segunda.getFullYear(), segunda.getMonth(), segunda.getDate() + i);
+    var num = $('[data-num]', c); if (num) num.textContent = data.getDate();
+    if (i === idxHoje) c.classList.add('is-hoje');
+  });
   var hoje = $('[data-hoje]');
-  if (hoje) {
-    $('[data-hoje-texto]', hoje).textContent = DIAS[idxHoje].hoje;
-    $('[data-hoje-link]', hoje).setAttribute('href', '#dia-' + DIAS[idxHoje].id);
-    hoje.hidden = false;
+  if (hoje) { $('[data-hoje-texto]', hoje).textContent = HOJE[idxHoje]; hoje.hidden = false; }
+  function passo() { return cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : 300; }
+  // no computador (com as setas) o trilho já abre no dia de hoje; no celular começa na segunda
+  if (trilho && cards[idxHoje] && window.matchMedia('(min-width: 900px)').matches) trilho.scrollLeft = cards[idxHoje].offsetLeft - cards[0].offsetLeft;
+  var setas = $$('[data-seta]');
+  function marcaSetas() {
+    if (!trilho || !setas.length) return;
+    setas[0].disabled = trilho.scrollLeft < 8;
+    setas[1].disabled = trilho.scrollLeft > trilho.scrollWidth - trilho.clientWidth - 8;
   }
-
-  var diasEl = $$('.dia');
-  diasEl.forEach(function (el) { var l = el.getAttribute('data-luz'); if (l) el.style.setProperty('--luz', l); });
-  var hexRgb = function (h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
-  var cores = diasEl.map(function (el) { return hexRgb(el.getAttribute('data-cor') || '#140E09'); });
-  var noite = hexRgb('#140E09');
-  var mistura = function (a, b, t) { return 'rgb(' + Math.round(a[0] + (b[0] - a[0]) * t) + ',' + Math.round(a[1] + (b[1] - a[1]) * t) + ',' + Math.round(a[2] + (b[2] - a[2]) * t) + ')'; };
-
-  var rasgou = new Array(7).fill(false), ultimoChao = '';
-  function semana() {
-    if (!diasEl.length) return;
-    var meio = window.innerHeight * 0.5, tops = diasEl.map(function (el) { return el.getBoundingClientRect().top - meio; });
-    var i = -1, t = 0;
-    for (var k = 0; k < tops.length; k++) { if (tops[k] <= 0) i = k; }
-    if (i >= 0 && i < tops.length - 1) { var ini = tops[i], fim = tops[i + 1]; t = clamp(-ini / (fim - ini), 0, 1); }
-    var chao;
-    if (i < 0) chao = mistura(noite, cores[0], suave(0, 1, clamp(1 + tops[0] / (window.innerHeight * 0.9), 0, 1)));
-    else if (i < cores.length - 1) chao = mistura(cores[i], cores[i + 1], suave(0.55, 1, t));
-    else chao = mistura(cores[cores.length - 1], cores[cores.length - 1], 1);
-    if (chao !== ultimoChao) { document.documentElement.style.setProperty('--chao', chao); ultimoChao = chao; }
-    folhas.forEach(function (f, k) {
-      var r = 0;
-      if (k < i) r = 1;
-      else if (k === i && i < folhas.length - 1) r = suave(0.62, 0.98, t);
-      if (reduz) r = r > 0.5 ? 1 : 0;
-      f.style.transform = r <= 0 ? '' : 'rotateX(' + (-r * 78).toFixed(1) + 'deg) rotateZ(' + (-r * 7).toFixed(1) + 'deg) translate3d(' + (r * 26).toFixed(1) + 'px,' + (-r * 14).toFixed(1) + 'px,' + (r * 60).toFixed(1) + 'px)';
-      f.style.opacity = r <= 0 ? '' : String(1 - suave(0.55, 1, r));
-      f.style.visibility = r >= 1 ? 'hidden' : '';
-      if (r >= 1 && !rasgou[k]) { rasgou[k] = true; som.rasga(); }
-      if (r < 0.5) rasgou[k] = false;
+  setas.forEach(function (b) {
+    b.addEventListener('click', function () {
+      trilho.scrollBy({ left: +b.getAttribute('data-seta') * passo(), behavior: reduz ? 'auto' : 'smooth' });
+      som.tok(b.getAttribute('data-seta') === '1');
     });
-  }
+  });
+  if (trilho) { trilho.addEventListener('scroll', marcaSetas, { passive: true }); marcaSetas(); }
 
   /* ================================================================== vídeos dos pratos */
   var videos = $$('video[data-src]'), visiveis = new Map();
@@ -254,33 +220,18 @@
     }
   }
 
-  /* ================================================================== a faixa "vai bem com" */
-  var faixas = $$('[data-faixa]'), faixasVisiveis = false;
-  if (faixas.length && 'IntersectionObserver' in window) {
-    new IntersectionObserver(function (es) { faixasVisiveis = es[0].isIntersecting; }, { rootMargin: '100px 0px' }).observe(faixas[0].parentElement);
-  }
-  function anda() {
-    if (reduz || !faixasVisiveis) return;
-    faixas.forEach(function (f) {
-      var tr = f.firstElementChild, meio = tr.scrollWidth / 2, dir = +f.getAttribute('data-faixa');
-      if (!meio) return;
-      var x = (window.scrollY * 0.5) % meio;
-      tr.style.setProperty('--fx', (dir > 0 ? -x : x - meio).toFixed(1) + 'px');
-    });
-  }
-
   /* ================================================================== entradas e a assinatura */
   if (!reduz && 'IntersectionObserver' in window) {
     var surge = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('visto', 'escrito'); surge.unobserve(e.target); } });
     }, { threshold: 0.3, rootMargin: '0px 0px -6% 0px' });
-    $$('.semana__abre, .dri__texto .titulo-secao, .conta .titulo-secao, .pedir .titulo-secao, .perguntas .titulo-secao, .sabores__cabeca, .combina-tudo__fecho, .fecho').forEach(function (el) { el.classList.add('surge'); surge.observe(el); });
+    $$('.semana__abre, .dri__texto .titulo-secao, .conta .titulo-secao, .pedir .titulo-secao, .perguntas .titulo-secao').forEach(function (el) { el.classList.add('surge'); surge.observe(el); });
     $$('[data-tinta]').forEach(function (el) { surge.observe(el); });
   } else $$('[data-tinta]').forEach(function (el) { el.classList.add('escrito'); });
 
   /* ================================================================== laço da rolagem */
   var pendente = false;
-  function quadro() { pendente = false; marcaTopo(); mede(); semana(); anda(); }
+  function quadro() { pendente = false; marcaTopo(); mede(); }
   function agenda() { if (!pendente) { pendente = true; requestAnimationFrame(quadro); } }
   window.addEventListener('scroll', agenda, { passive: true });
   window.addEventListener('resize', agenda);
