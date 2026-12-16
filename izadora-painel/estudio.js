@@ -246,6 +246,81 @@
   function slug(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60); }
   const tema = p => TEMAS[p.tema] || temaLivre(p.ideia);
 
+  /* ---------- o padrão dela no Instagram (lido post a post e quadro a quadro em 16/12/2026) ----------
+     Carrossel: capa com foto e o selo do perfil; miolo creme, título em serifa azul-marinho, frase à mão
+     em coral, pergunta-ponte no pé; fecho com ela recortada e "Comente a sua opinião".
+     Marcas no texto: *itálico*, _sublinhado_, ==marca-texto==. */
+  const CAPA_SUB = { uniao: 'Sem festa e sem contrato. Tudo parece no lugar.', pacto: 'Antes do sim, uma conversa.', segunda: 'Seus, dele e os que vierem.', testamento: 'Se fosse com a sua família, o que você faria?', empresa: 'Família e negócio na mesma mesa.' };
+  const CARROSSEL = {
+    uniao: [
+      { tipo: 'foto', t: 'Morar junto não é o que _define_.', s: 'União estável é a convivência pública, contínua e com cara de família. Morar na mesma casa ajuda a provar, mas não é o que define.', ponte: 'Então, sem papel, quem decide?' },
+      { tipo: 'mao', ic: 'venn', t: 'Sem contrato, a lei escolhe por vocês:', mao: 'comunhão parcial de bens.', s: 'O que for comprado durante a união, em regra, é dos dois. ==Mesmo que esteja no nome de um só.==' },
+      { tipo: 'comp', t: 'Com e sem contrato', a: ['sem contrato', 'a lei decide', 'comunhão parcial'], b: ['com contrato', 'vocês decidem', 'desde quando e o que fica de fora'], ponte: 'E dá pra fazer depois de anos juntos?' },
+      { tipo: 'checklist', t: 'Antes de assinar, quatro perguntas pra fazer _a dois_:', mao: 'Segue o checklist ✓', itens: ['Desde quando estamos juntos?', 'O que é de cada um, e o que passa a ser dos dois?', 'Qual regime faz sentido pra nós?', 'Vamos deixar isso por escrito?'] },
+      { tipo: 'escuro', t: 'Fazer contrato não é desconfiar.', s: 'É ==combinar enquanto está tudo bem.== Dá pra fazer no cartório ou por contrato particular, mesmo depois de anos juntos.' }
+    ],
+    pacto: [
+      { tipo: 'texto', t: 'O pacto é a escritura do _regime de bens_.', s: 'Feito no cartório de notas, antes do casamento. Nele, o casal escolhe como fica o patrimônio.', ponte: 'E se ninguém escolher?' },
+      { tipo: 'mao', ic: 'venn', t: 'Sem pacto, vale', mao: 'a comunhão parcial.', s: 'O que cada um tinha antes fica com cada um. O que vier depois, em regra, é dos dois.' },
+      { tipo: 'comp', t: 'O que dá pra escolher', a: ['sem pacto', 'comunhão parcial', 'a lei decide por vocês'], b: ['com pacto', 'o regime de vocês', 'separação, universal ou sob medida'] },
+      { tipo: 'escuro', t: 'Fazer pacto não é planejar o divórcio.', s: 'É ==decidir junto enquanto está tudo bem.== E o pacto só vale se o casamento acontecer.' },
+      { tipo: 'checklist', t: 'Quatro perguntas antes do _sim_:', mao: 'Segue o checklist ✓', itens: ['O que é de cada um hoje?', 'Algum de nós tem empresa ou herança?', 'Como fica o que vier depois?', 'Qual regime faz sentido pra nós?'] }
+    ],
+    segunda: [
+      { tipo: 'foto', t: 'Imagine uma segunda união.', s: 'Você tem filhos. Ele também. Um dia, vocês juntam as escovas de dente.', ponte: 'E o que é de quem?' },
+      { tipo: 'mao', ic: 'casa', t: 'Cada um chega com', mao: 'a sua história.', s: 'Filhos, bens e às vezes uma partilha que ainda não terminou. Tudo isso entra na conversa.' },
+      { tipo: 'escuro', t: 'O regime decide muito.', s: 'Dependendo do regime, quem fica viúvo pode ==dividir a herança com os filhos do outro.==' },
+      { tipo: 'comp', t: 'Pacto e testamento, _juntos_', a: ['o pacto', 'a vida a dois', 'o que é de cada um'], b: ['o testamento', 'o depois', 'dentro da parte livre'] },
+      { tipo: 'checklist', t: 'Antes de se juntar, quatro perguntas pra fazer _a dois_:', mao: 'Segue o checklist ✓', itens: ['O que vem de antes, e o que é nosso?', 'Se um de nós faltar, onde o outro mora?', 'O que fica pros filhos de cada um?', 'Vamos deixar isso por escrito?'] }
+    ],
+    testamento: [
+      { tipo: 'texto', t: 'Metade _já tem dono_.', s: 'Se você tem filhos, pais ou cônjuge, metade do patrimônio é deles por lei. É a legítima.', ponte: 'E a outra metade?' },
+      { tipo: 'mao', ic: 'doc', t: 'A outra metade', mao: 'é sua pra decidir.', s: 'No testamento você diz pra quem vai e em que condição.' },
+      { tipo: 'comp', t: 'O que a lei decide e o que _você_ decide', a: ['a legítima', 'metade', 'dos herdeiros necessários'], b: ['a parte livre', 'a outra metade', 'você decide no testamento'] },
+      { tipo: 'foto', t: 'Não é _só dinheiro_.', s: 'Dá pra reconhecer um filho, nomear tutor pros pequenos e organizar o que importa pra você.', ponte: 'E dá pra mudar depois?' },
+      { tipo: 'escuro', t: 'Testamento não atrai nada ruim.', s: 'É feito no cartório, com duas testemunhas, e ==pode ser refeito quando a vida mudar.==' }
+    ],
+    empresa: [
+      { tipo: 'texto', t: 'Família e empresa _se misturam_.', s: 'Quem trabalha recebe igual a quem não trabalha? Quem decide quando os pais não estiverem?', ponte: 'Sem regra, cada um tem a sua.' },
+      { tipo: 'mao', ic: 'balao', t: 'O que não está escrito', mao: 'vira opinião.', s: 'E opinião, na hora difícil, vira briga.' },
+      { tipo: 'comp', t: 'Dois documentos', a: ['acordo de sócios', 'como se decide', 'entrada, saída, divórcio, falecimento'], b: ['protocolo da família', 'como se convive', 'valores e regras, antes do conflito'] },
+      { tipo: 'checklist', t: 'Quatro perguntas pra mesa _da família_:', mao: 'Segue o checklist ✓', itens: ['Quem decide hoje, e quem decide amanhã?', 'Quem trabalha recebe como?', 'Cônjuge entra na sociedade?', 'E se um sócio faltar?'] },
+      { tipo: 'escuro', t: 'Combinar regra não é desconfiar dos filhos.', s: 'É ==proteger o negócio e, principalmente, a relação.==' }
+    ]
+  };
+  const carrosselLivre = () => [
+    { tipo: 'texto', t: 'O que a lei decide quando _ninguém combina_.', s: 'Quando a família não deixa nada por escrito, valem as regras gerais. Nem sempre do jeito que vocês queriam.', ponte: 'E o que dá pra escolher?' },
+    { tipo: 'mao', ic: 'check', t: 'Boa parte das regras', mao: 'dá pra combinar.', s: 'Por escrito, do jeito de vocês, dentro do que a lei permite.' },
+    { tipo: 'escuro', t: 'A conversa vem antes do papel.', s: 'O documento bom nasce de uma conversa em que ==todo mundo entende o que está escolhendo.==' }
+  ];
+  const FECHO = { tipo: 'fecho', t: 'Quem ama, *combina.*', mao: 'a conversa vem antes do papel.', s: 'E vocês, já falaram disso em casa?', cta: 'Comente a sua opinião' };
+  const TIPOS_SLIDE = { capa: 'Capa com foto', texto: 'Texto', foto: 'Texto e foto', mao: 'Frase à mão', checklist: 'Checklist', comp: 'Comparação', escuro: 'Escuro', fecho: 'Fecho com você' };
+  const PADRAO_SLIDE = {
+    capa: { t: 'Uma pergunta que *ninguém faz?*', s: 'Arrasta pro lado.' }, texto: { t: 'Um título _curto_.', s: 'Uma ou duas frases, do seu jeito.', ponte: 'E a pergunta que puxa o próximo?' },
+    foto: { t: 'Um título _curto_.', s: 'Uma frase sobre a foto.' }, mao: { t: 'Uma frase em serifa', mao: 'e o resto à mão.', s: '' },
+    checklist: { t: 'Quatro perguntas pra fazer _a dois_:', mao: 'Segue o checklist ✓', itens: ['Primeira pergunta', 'Segunda pergunta', 'Terceira pergunta'] },
+    comp: { t: 'Uma comparação', a: ['de um lado', 'isso', 'em poucas palavras'], b: ['do outro', 'aquilo', 'em poucas palavras'] },
+    escuro: { t: 'A frase que pesa.', s: 'E o ==trecho que importa== em destaque.' }, fecho: FECHO
+  };
+  function enfatizar(t) { if (/[*_=]/.test(t)) return t; const m = t.match(/^(.*\s)?(\S+\s+\S+?)([.?!:]*)$/); return m ? `${m[1] || ''}*${m[2]}${m[3]}*` : t; }
+  function fmt(s) { return A().esc(s || '').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/(^|[\s(])_(.+?)_(?=[\s.,:;!?)]|$)/g, '$1<u>$2</u>').replace(/==(.+?)==/g, '<mark>$1</mark>'); }
+  function paraMarcas(el) {
+    const c = el.cloneNode(true);
+    c.querySelectorAll('em,i').forEach(x => x.replaceWith('*' + x.textContent + '*'));
+    c.querySelectorAll('u').forEach(x => x.replaceWith('_' + x.textContent + '_'));
+    c.querySelectorAll('mark').forEach(x => x.replaceWith('==' + x.textContent + '=='));
+    return c.textContent.replace(/\s+/g, ' ').trim();
+  }
+
+  /* ---------- modelos: o que o Estúdio aprendeu dela e o que ela trouxer de referência ---------- */
+  const MODELOS_BASE = [
+    { id: 'm-carrossel', fmt: 'carrossel', nome: 'Carrossel editorial', origem: 'aprendido do seu Instagram', tracos: ['Capa com foto, degradê azul-marinho e o selo do seu perfil', 'Miolo creme: título em serifa, palavra-chave sublinhada', 'Frase à mão em coral e a pergunta que puxa o próximo slide', 'Fecho com você e "Comente a sua opinião"'] },
+    { id: 'm-frase', fmt: 'post', nome: 'Post de frase', origem: 'aprendido do seu Instagram', tracos: ['Uma frase em serifa azul-marinho', 'Foto quente de família por trás', '@ pequeno embaixo'] },
+    { id: 'm-papel', fmt: 'reel', nome: 'Reel quadro de papel', origem: 'aprendido do seu Instagram', tracos: ['Tela dividida: painel creme em cima, você embaixo', 'Desenho de traço que se monta enquanto você fala', 'Legenda branca, palavra-chave em serifa itálica', 'Fecho com o selo do perfil e "Seguir"'] },
+    { id: 'm-cartao', fmt: 'reel', nome: 'Reel cartão escuro', origem: 'aprendido do seu Instagram', tracos: ['Você em tela cheia', 'Cartão azul-acinzentado no topo, rótulo em maiúsculas', 'Itens que acendem em coral conforme você fala'] },
+    { id: 'm-vlog', fmt: 'reel', nome: 'Vlog do dia', origem: 'aprendido do seu Instagram', tracos: ['Do jeito que gravou, sem desenho', 'Só a legenda'] }
+  ];
+
   /* ---------- o vídeo de exemplo (gravado no carro, 3min12s) ---------- */
   const VIDEO_EXEMPLO = {
     nome: 'Gravação no carro', duracao: 192,
@@ -288,8 +363,8 @@
     const p = { id: A().novoId('pc'), formato, tema: TEMAS[temaKey] ? temaKey : null, ideia: extra.ideia || '', ang: angI % T.angulos.length,
       titulo: ang.g, linha: T.linha, tensao: ang.t, status: 'rascunho', canal: FORMATOS[formato].canal, foto: extra.foto != null ? extra.foto : angI + ORDEM_TEMAS.indexOf(temaKey) + 1,
       legenda: legendaDe(T, ang), criadoEm: A().hoje(), conversa: [] };
-    if (formato === 'carrossel') p.slides = [{ tipo: 'capa', t: ang.g, s: 'arrasta pro lado' }].concat(T.slides.map(([t, s]) => ({ tipo: 'texto', t, s }))).concat([{ tipo: 'fecho', t: MARCA.frase, s: 'Salve pra conversar com calma.' }]);
-    if (formato === 'post') p.slides = [{ tipo: 'citacao', t: ang.g, s: T.slides[0][1] }];
+    if (formato === 'carrossel') p.slides = [{ tipo: 'capa', t: enfatizar(ang.g), s: CAPA_SUB[temaKey] || 'Arrasta pro lado.' }].concat(JSON.parse(JSON.stringify(CARROSSEL[temaKey] || carrosselLivre()))).concat([Object.assign({}, FECHO)]);
+    if (formato === 'post') p.slides = [{ tipo: 'frase', t: ang.g }];
     if (formato === 'stories') p.stories = T.stories.map(s => Object.assign({}, s));
     if (formato === 'roteiro') p.roteiro = [ang.g].concat(T.roteiro, [MARCA.frase]);
     if (formato === 'artigo') { p.artigo = JSON.parse(JSON.stringify(T.artigo)); p.titulo = p.artigo.titulo; p.legenda = ''; }
@@ -311,11 +386,12 @@
       gerar('empresa', 1, 'carrossel', { foto: 5 })
     ];
     pecas[2].formato = 'reel'; pecas[2].canal = 'Instagram'; pecas[2].reel = { segs: [1, 2, 5, 8], corte: 0, situacaoTipo: false }; pecas[2].titulo = 'Reel · A conversa travada';
-    return { versao: 1, semeadoEm: H, pecas, aba: 'produzir' };
+    return { versao: 2, semeadoEm: H, pecas, aba: 'produzir', modelos: MODELOS_BASE.map(m => Object.assign({}, m)) };
   }
   function E() {
     const S = A().S;
-    if (!S.estudio || S.estudio.versao !== 1) { S.estudio = semear(); return S.estudio; }
+    if (!S.estudio || S.estudio.versao !== 2) { S.estudio = semear(); return S.estudio; }
+    if (!S.estudio.modelos) S.estudio.modelos = MODELOS_BASE.map(m => Object.assign({}, m));
     const n = A().diffDias(A().hoje(), S.estudio.semeadoEm);
     if (n) { S.estudio.pecas.forEach(p => { if (p.data) p.data = A().addDias(p.data, n); if (p.criadoEm) p.criadoEm = A().addDias(p.criadoEm, n); }); S.estudio.semeadoEm = A().hoje(); }
     return S.estudio;
@@ -343,12 +419,12 @@
   ];
   function textoDe(p) {
     const partes = [p.legenda || ''];
-    (p.slides || []).forEach(s => partes.push(s.t, s.s));
+    (p.slides || []).forEach(s => partes.push(s.t, s.s, s.mao, s.ponte, ...(s.itens || []), ...(s.a || []), ...(s.b || [])));
     (p.stories || []).forEach(s => partes.push(s.p));
     (p.roteiro || []).forEach(s => partes.push(s));
     if (p.artigo) { partes.push(p.artigo.titulo, p.artigo.resumo); p.artigo.secoes.forEach(([h, t]) => partes.push(h, t)); }
     if (p.reel) p.reel.segs.forEach(n => partes.push(n === 3 && p.reel.situacaoTipo ? SITUACAO_TIPO : VIDEO_EXEMPLO.segs[n].txt));
-    return partes.join('\n');
+    return partes.filter(Boolean).join('\n');
   }
   function revisar(p) {
     const txt = textoDe(p), achados = [];
@@ -364,7 +440,7 @@
     const r = REGRAS.find(x => x.k === k);
     const mexe = f => {
       if (p.legenda) p.legenda = f(p.legenda);
-      (p.slides || []).forEach(s => { s.t = f(s.t); s.s = f(s.s); });
+      (p.slides || []).forEach(s => { ['t', 's', 'mao', 'ponte'].forEach(k => { if (s[k]) s[k] = f(s[k]); }); if (s.itens) s.itens = s.itens.map(f); });
       (p.stories || []).forEach(s => { s.p = f(s.p); });
       if (p.roteiro) p.roteiro = p.roteiro.map(f);
       if (p.artigo) { p.artigo.resumo = f(p.artigo.resumo); p.artigo.secoes = p.artigo.secoes.map(([h, t]) => [h, f(t)]); }
@@ -407,8 +483,8 @@
     const feitas = naSemana.length;
     const prox = st.pecas.filter(p => p.status === 'agendada' && p.data >= a.hoje()).sort((x, y) => (x.data + x.hora).localeCompare(y.data + y.hora))[0];
     const resumo = `Esta semana: <b>${feitas} de ${META}</b> publicações agendadas ou no ar.${prox ? ` Próxima: ${a.esc(FORMATOS[prox.formato].rot.toLowerCase())} ${a.relativo(prox.data)}.` : ''}`;
-    const abas = [['produzir', 'Produzir'], ['calendario', 'Calendário'], ['marca', 'Sua marca']];
-    const corpo = st.aba === 'calendario' ? telaCalendario(dias) : st.aba === 'marca' ? telaMarca() : telaProduzir();
+    const abas = [['produzir', 'Produzir'], ['calendario', 'Calendário'], ['modelos', 'Modelos'], ['marca', 'Sua marca']];
+    const corpo = st.aba === 'calendario' ? telaCalendario(dias) : st.aba === 'marca' ? telaMarca() : st.aba === 'modelos' ? telaModelos() : telaProduzir();
     return `<header class="cab"><div class="cab__texto"><h1 class="titulo">Estúdio</h1><p class="resumo">${resumo}</p></div>
       <div class="cab__acoes"><div class="abas" role="group" aria-label="Estúdio">${abas.map(([k, r]) => `<button data-acao="est-aba" data-v="${k}" aria-pressed="${st.aba === k}">${r}</button>`).join('')}</div></div></header>
       ${corpo}`;
@@ -494,6 +570,60 @@
         ${a.painel('Visual', '', `<div style="padding:0 20px 16px"><div class="est-cores">${[['Marinho', '#0F1F2E'], ['Coral', '#E8846B'], ['Cobre', '#B08968'], ['Creme', '#F3EEE7'], ['Petróleo', '#2E5F7F']].map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}</div><div class="est-fotos">${FOTOS.slice(0, 6).map(f => `<img src="assets/${f.f}.webp" alt="${a.esc(f.alt)}" loading="lazy">`).join('')}</div></div>`)}
       </div>
       <p class="nota-form">Quem cuida desta base é a Carioca's. Mudou alguma coisa na sua marca? Avise e ela é atualizada: o Estúdio passa a escrever do jeito novo no mesmo dia.</p></div>`;
+  }
+
+  /* ---------- modelos ---------- */
+  function miniModelo(m) {
+    const a = A();
+    if (m.ref) return m.thumbs && m.thumbs.length ? `<div class="est-mod__thumbs">${m.thumbs.slice(0, 4).map(t => `<img src="${t}" alt="">`).join('')}</div>` : `<div class="est-mod__vazio">${a.ic('imagem')}</div>`;
+    const amostra = { foto: 1, status: 'publicada' };
+    if (m.fmt === 'carrossel') return `<div class="est-mod__slides">${[{ tipo: 'capa', t: 'Por que quem vai se juntar deixa a conversa *para depois?*' }, CARROSSEL.uniao[1], FECHO].map((s, i) => `<div class="est-slides">${slideHtml(amostra, s, i)}</div>`).join('')}</div>`;
+    if (m.fmt === 'post') return `<div class="est-mod__slides est-mod__slides--1"><div class="est-slides">${slideHtml({ foto: 7, status: 'publicada' }, { tipo: 'frase', t: 'A família que vem depois de nós começa nas conversas de hoje.' }, 0)}</div></div>`;
+    const fr = m.id === 'm-cartao' ? 'cartao' : m.id === 'm-vlog' ? 'legenda' : 'papel';
+    return `<div class="est-mod__reel"><div class="reel reel--${fr}"><div class="reel__cam"><img src="${foto(m.id === 'm-vlog' ? 4 : 0)}" alt=""></div>${quadroHtml(QUADROS[5], fr)}<p class="reel__leg">vale a ${'<em>comunhão</em>'} parcial</p></div></div>`;
+  }
+  function telaModelos() {
+    const a = A(), ms = E().modelos;
+    return `<p class="est-norte">${a.ic('marca')}<span><b>Os modelos são o norte, não a regra.</b> O Estúdio começa por eles porque é o que já funciona no seu perfil. Você muda o tipo de qualquer slide, cria do zero ou traz uma referência nova. Só a régua da OAB trava.</span></p>
+      <div class="est-mods">${ms.map(m => `<article class="est-mod">${miniModelo(m)}<div class="est-mod__txt"><span class="est-fmt">${a.ic(FORMATOS[m.fmt] ? FORMATOS[m.fmt].ic : 'imagem')}${a.esc(m.origem)}</span><b>${a.esc(m.nome)}</b><ul>${m.tracos.map(t => `<li>${a.esc(t)}</li>`).join('')}</ul>
+        <div class="item__acoes">${m.fmt === 'reel' ? `<button class="btn btn--peq btn--escuro" data-acao="est-comecar" data-v="video">Usar num vídeo</button>` : `<button class="btn btn--peq btn--escuro" data-acao="est-ideia" data-texto="">Criar com este</button>`}${m.ref ? `<button class="btn btn--peq btn--texto btn--perigo" data-acao="est-mod-apagar" data-id="${m.id}">Tirar</button>` : ''}</div></div></article>`).join('')}</div>
+      <section class="painel est-ref"><div class="painel__cab"><h2 class="painel__titulo">Trazer uma referência</h2><span class="painel__link" style="color:var(--tinta-3)">um reel, um carrossel ou um post que você gostou</span></div>
+        <form id="f-ref" class="est-ref__form" autocomplete="off">
+          <input class="entrada" name="link" placeholder="Cole o link do post ou do reel" aria-label="Link da referência">
+          <label class="btn" for="ref-arq">${a.ic('subir')}Subir arquivo</label><input type="file" id="ref-arq" class="sr" accept="image/*,video/*" multiple>
+          <button class="btn btn--principal" type="submit">Analisar</button></form>
+        <div id="ref-saida"></div></section>`;
+  }
+  // lê a referência: de arquivo, tira as cores e os quadros de verdade; de link, o servidor faria (aqui, simulado)
+  async function analisarRef(tela, arquivos, link) {
+    const a = A(), saida = a.$('#ref-saida', tela);
+    saida.innerHTML = `<div class="est-pensando">${[0, 1, 2].map(() => '<div class="esqueleto" style="width:90%"></div>').join('')}</div>`;
+    const thumbs = [], cores = {};
+    const amostra = (fonte, w, h) => { const c = document.createElement('canvas'); c.width = 160; c.height = Math.round(160 * h / w); const x = c.getContext('2d'); x.drawImage(fonte, 0, 0, c.width, c.height); thumbs.push(c.toDataURL('image/jpeg', .7)); const d = x.getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 16) { const k = [d[i], d[i + 1], d[i + 2]].map(v => Math.round(v / 40) * 40).join(','); cores[k] = (cores[k] || 0) + 1; } };
+    let video = false, dur = 0;
+    for (const f of arquivos || []) {
+      const url = URL.createObjectURL(f);
+      if (f.type.startsWith('image/')) { const im = new Image(); im.src = url; await im.decode().catch(() => {}); if (im.width) amostra(im, im.width, im.height); }
+      if (f.type.startsWith('video/')) {
+        video = true; const v = document.createElement('video'); v.src = url; v.muted = true; await new Promise(r => { v.onloadeddata = r; v.onerror = r; }); dur = v.duration || 0;
+        for (const t of [0.3, dur * .25, dur * .5, dur * .75].filter(t => t < dur)) { v.currentTime = t; await new Promise(r => { v.onseeked = r; setTimeout(r, 1500); }); amostra(v, v.videoWidth, v.videoHeight); }
+      }
+    }
+    const paleta = Object.entries(cores).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([k]) => `rgb(${k})`);
+    const nome = link ? (link.match(/instagram\.com\/(?:p|reel)\/([^/?]+)/) || [, 'do link'])[1] : (arquivos[0] ? arquivos[0].name.replace(/\.[^.]+$/, '') : 'nova');
+    const ehReel = video || /\/reel/.test(link || '');
+    const leitura = ehReel
+      ? [['Gancho', 'a frase dos 3 primeiros segundos vira o título do painel de cima'], ['Ritmo', dur ? `${Math.round(dur)}s; o Estúdio mede os cortes e propõe o mesmo compasso pro seu vídeo` : 'o servidor mede os cortes por segundo'], ['Legenda', 'posição, tamanho e a palavra que ganha destaque'], ['O que vira seu', 'a estrutura e o ritmo; a voz, as cores e as fontes continuam as suas']]
+      : [['Capa', 'como a primeira tela prende: pergunta, número ou foto'], ['Estrutura', 'quantos slides, onde entra foto, onde entra respiro'], ['Destaques', 'o que é sublinhado, marcado ou escrito à mão'], ['O que vira seu', 'a estrutura; a voz, as cores e as fontes continuam as suas']];
+    saida.innerHTML = `<div class="est-ref__res">${thumbs.length ? `<div class="est-mod__thumbs">${thumbs.slice(0, 6).map(t => `<img src="${t}" alt="">`).join('')}</div>` : `<p class="nota-form">${link ? 'No sistema de verdade, o servidor baixa o post pelo link, tira os quadros e mede tudo. Aqui no protótipo, suba o arquivo pra ver a leitura de verdade.' : ''}</p>`}
+      ${paleta.length ? `<p class="est-mini-rot">Cores da referência</p><div class="est-cores">${paleta.map(c => `<span><i style="background:${c}"></i></span>`).join('')}</div>` : ''}
+      <dl class="pares" style="margin-top:12px">${leitura.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+      <div class="form__acoes" style="justify-content:flex-start"><button type="button" class="btn btn--principal" id="ref-guardar">${a.ic('check')}Guardar como modelo</button></div></div>`;
+    a.$('#ref-guardar', saida).addEventListener('click', () => {
+      const f = a.foto();
+      E().modelos.push({ id: a.novoId('m'), fmt: ehReel ? 'reel' : 'carrossel', nome: `Referência ${nome}`, origem: 'referência que você trouxe', ref: true, thumbs: thumbs.slice(0, 4), tracos: leitura.slice(0, 3).map(([k, v]) => `${k}: ${v}`) });
+      a.salvar(); a.render(); a.aviso('Guardado. O Estúdio passa a oferecer esse modelo junto com os seus.', a.voltar(f));
+    });
   }
 
   /* ================= FLUXOS ================= */
@@ -652,7 +782,7 @@
       const n = p.slides.length;
       return `<div class="est-celular"><div class="est-slides">${slideHtml(p, p.slides[slideAtual], slideAtual)}</div></div>
         ${n > 1 ? `<div class="est-nav"><button class="icone-btn" data-ed="ant" aria-label="Anterior">${A().ic('esq')}</button><span class="num">${slideAtual + 1} de ${n}</span><button class="icone-btn" data-ed="prox" aria-label="Próximo">${A().ic('dir')}</button></div>` : ''}
-        <p class="dica" style="justify-content:center">${A().ic('seguir')}Clique no texto da tela pra editar.</p>`;
+        ${barraSlide(p)}<p class="dica" style="justify-content:center">${A().ic('seguir')}Clique no texto pra editar. *itálico*, _sublinhado_, ==marca==.</p>`;
     }
     if (p.formato === 'stories') return `<div class="est-celular est-celular--alto">${storyHtml(p, 0)}</div><div class="est-celular est-celular--alto est-celular--2">${p.stories[1] ? storyHtml(p, 1) : ''}</div>`;
     if (p.formato === 'roteiro') return `<div class="est-roteiro"><p class="est-mini-rot">Roteiro pra gravar · uns 45 segundos</p><ol>${p.roteiro.map((l, i) => `<li><span class="num">${i === 0 ? '0–3s' : i === p.roteiro.length - 1 ? 'fim' : `${3 + (i - 1) * 12}–${3 + i * 12}s`}</span><p contenteditable="${p.status !== 'publicada'}" data-rot="${i}">${A().esc(l)}</p></li>`).join('')}</ol><p class="nota-form">Grave no celular, olhando pra câmera, e suba em <b>Gravei um vídeo</b>. O Estúdio corta e legenda.</p></div>`;
@@ -661,13 +791,34 @@
     return '';
   }
   function slideHtml(p, s, i) {
-    const a = A(), ed = p.status !== 'publicada';
-    const t = `<b class="sl-t" contenteditable="${ed}" data-sl="${i}" data-campo="t">${a.esc(s.t)}</b>`, sub = `<p class="sl-s" contenteditable="${ed}" data-sl="${i}" data-campo="s">${a.esc(s.s)}</p>`;
-    const marca = '<span class="sl-marca">IZADORA TANNUS</span>';
-    if (s.tipo === 'capa') return `<div class="slide slide--capa"><img src="${foto(p.foto)}" alt=""><div class="slide__veu"></div>${marca}<div class="slide__txt">${t}${sub.replace('sl-s', 'sl-s sl-seta')}</div></div>`;
-    if (s.tipo === 'fecho') return `<div class="slide slide--fecho"><img class="sl-simbolo" src="assets/simbolo-cor.png" alt="">${t}${sub}<span class="sl-arroba">@izatannusfelici</span></div>`;
-    if (s.tipo === 'citacao') return `<div class="slide slide--citacao"><img class="sl-foto-mini" src="${foto(p.foto)}" alt=""><span class="sl-aspas">“</span>${t}${sub}${marca.replace('sl-marca', 'sl-marca sl-marca--escura')}</div>`;
-    return `<div class="slide slide--texto"><span class="sl-num num">${String(i).padStart(2, '0')}</span>${t}${sub}<span class="sl-rodape">@izatannusfelici</span></div>`;
+    const a = A(), ed = p.status !== 'publicada' ? 'true' : 'false';
+    const C = (campo, cls, tag = 'p') => s[campo] ? `<${tag} class="${cls}" contenteditable="${ed}" data-sl="${i}" data-campo="${campo}">${fmt(s[campo])}</${tag}>` : '';
+    const selo = '<span class="sl-pill"><img src="assets/autora-rosto.webp" alt=""><span><b>izatannusfelici<i aria-hidden="true"></i></b><small>Izadora Tannus | Família e Patrimônio</small></span></span>';
+    const arroba = '<span class="sl-arroba">@izatannusfelici</span>';
+    switch (s.tipo) {
+      case 'capa': return `<div class="slide sl-capa"><img class="sl-bg" src="${foto(p.foto)}" alt=""><div class="sl-veu"></div><div class="sl-capa__txt">${selo}${C('t', 'sl-t', 'b')}${C('s', 'sl-s')}</div></div>`;
+      case 'escuro': return `<div class="slide sl-escuro">${C('t', 'sl-t', 'b')}${C('s', 'sl-s')}${C('ponte', 'sl-ponte')}</div>`;
+      case 'mao': return `<div class="slide sl-creme">${C('t', 'sl-t', 'b')}${C('mao', 'sl-mao')}${C('s', 'sl-s')}${s.ic ? `<svg class="sl-ilu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".45" stroke-linecap="round" stroke-linejoin="round">${IC_Q[s.ic] || ''}</svg>` : ''}${C('ponte', 'sl-ponte')}</div>`;
+      case 'checklist': return `<div class="slide sl-creme">${C('t', 'sl-t', 'b')}${C('mao', 'sl-mao sl-mao--peq')}<div class="sl-check">${(s.itens || []).map((it, j) => `<p contenteditable="${ed}" data-sl="${i}" data-item="${j}">${fmt(it)}</p>`).join('')}</div></div>`;
+      case 'comp': return `<div class="slide sl-creme">${C('t', 'sl-t', 'b')}<div class="sl-comp">${['a', 'b'].map((k, j) => `<div class="sl-comp__c${j ? ' esc' : ''}">${COMP_IC[j]}<small>${a.esc(s[k][0])}</small><b>${fmt(s[k][1])}</b><span>${a.esc(s[k][2])}</span></div>`).join('')}</div>${C('ponte', 'sl-ponte')}</div>`;
+      case 'foto': return `<div class="slide sl-creme">${C('t', 'sl-t', 'b')}${C('s', 'sl-s')}<img class="sl-card" src="${foto(p.foto + i)}" alt="">${C('ponte', 'sl-ponte')}</div>`;
+      case 'fecho': return `<div class="slide sl-creme sl-fecho">${arroba}<img class="sl-recorte" src="assets/iza-recorte.png" alt=""><div class="sl-fecho__txt">${C('t', 'sl-t', 'b')}${C('mao', 'sl-mao')}${C('s', 'sl-s')}${s.cta ? `<span class="sl-cta">${a.esc(s.cta)}</span>` : ''}</div></div>`;
+      case 'frase': case 'citacao': return `<div class="slide sl-frase"><img class="sl-bg" src="${foto(p.foto)}" alt=""><div class="sl-nevoa"></div>${C('t', 'sl-t', 'b')}${arroba}</div>`;
+      default: return `<div class="slide sl-creme">${C('t', 'sl-t', 'b')}${C('s', 'sl-s')}${C('ponte', 'sl-ponte')}</div>`;
+    }
+  }
+  const COMP_IC = [
+    '<svg class="sl-comp__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M6 4h12v4a6 6 0 0 1-12 0z"/><path d="M12 14v6M8 20h8"/></svg>',
+    '<svg class="sl-comp__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M12 3v18M5 21h14M4 8h16"/><path d="m4 8-2.5 6a3 3 0 0 0 5 0zM20 8l-2.5 6a3 3 0 0 0 5 0z"/></svg>'
+  ];
+  function barraSlide(p) {
+    if (p.formato !== 'carrossel' || p.status === 'publicada') return '';
+    const s = p.slides[slideAtual], a = A();
+    return `<div class="est-slbar"><select data-sl-tipo data-sem-foco="1" aria-label="Tipo do slide">${Object.entries(TIPOS_SLIDE).map(([k, r]) => `<option value="${k}" ${k === s.tipo ? 'selected' : ''}>${r}</option>`).join('')}</select>
+      <button type="button" class="icone-btn" data-sl-acao="esq" aria-label="Mover pra trás" ${slideAtual ? '' : 'disabled'}>${a.ic('esq')}</button>
+      <button type="button" class="icone-btn" data-sl-acao="dir" aria-label="Mover pra frente" ${slideAtual < p.slides.length - 1 ? '' : 'disabled'}>${a.ic('dir')}</button>
+      <button type="button" class="btn btn--peq" data-sl-acao="novo">${a.ic('mais2')}Slide</button>
+      <button type="button" class="btn btn--peq btn--texto btn--perigo" data-sl-acao="apagar" ${p.slides.length > 1 ? '' : 'disabled'}>Apagar</button></div>`;
   }
   function storyHtml(p, i) {
     const s = p.stories[i], a = A();
@@ -681,25 +832,72 @@
       ${ar.perguntas.length ? `<h3>Perguntas frequentes</h3>${ar.perguntas.map(([q, r]) => `<details open><summary>${a.esc(q)}</summary><p>${a.esc(r)}</p></details>`).join('')}` : ''}
       <p class="est-artigo__pe">Conteúdo informativo. Não substitui a orientação pro seu caso. · Izadora Tannus, OAB/SP 308.083</p></article>`;
   }
+  // o painel de cima (quadro de papel) e o cartão (cartão escuro), trecho a trecho da gravação
+  const QUADROS = [
+    { rot: 'toda semana', t: 'Uma conversa', mao: 'que eu ouço muito', ic: 'balao', enf: ['semana'] },
+    { rot: 'a conversa travada', t: 'Ele não quer', mao: 'tocar no assunto.', ic: 'balao', enf: ['assunto', 'papel'] },
+    { rot: 'o que pouca gente sabe', t: 'O papel', mao: 'já existe.', ic: 'doc', enf: ['existe', 'regras'] },
+    { rot: 'uma história', t: '12 anos juntos', mao: 'no nome dela', ic: 'casa', enf: ['dela.'] },
+    { rot: 'bastidor', t: 'Cartório', mao: 'cheio hoje', ic: 'relogio', enf: [] },
+    { rot: 'sem contrato', t: 'Comunhão', mao: 'parcial', ic: 'venn', enf: ['parcial.', 'dois.'] },
+    { rot: 'o contrato', t: 'Vocês decidem', mao: 'desde quando, qual regime', ic: 'check', enf: ['juntos:', 'regime,'] },
+    { rot: 'não é desconfiança', t: 'É combinar', mao: 'enquanto está tudo bem.', ic: 'escudo', enf: ['desconfiança.', 'combinar'] },
+    { rot: 'quem ama', t: 'Quem ama,', mao: 'combina.', ic: 'coracao', enf: ['combina.'] }
+  ];
+  const QUADRO_SITUACAO = { rot: 'uma situação comum', t: 'Anos juntos', mao: 'e o nome de um só', ic: 'casa', enf: ['nome'] };
+  const FORMATOS_REEL = { papel: 'Quadro de papel', cartao: 'Cartão escuro', legenda: 'Só legenda' };
+  const IC_Q = {
+    balao: '<path d="M4 6h11v7H8l-4 3z"/><path d="M15 9h5v7l-3-2h-6v-1"/>',
+    doc: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 15h5"/>',
+    casa: '<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10M10 20v-5h4v5"/>',
+    relogio: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+    venn: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',
+    check: '<rect x="5" y="4" width="14" height="16" rx="1"/><path d="m8 9 1.5 1.5L12 8M8 14l1.5 1.5L12 13M14 9h2M14 14h2"/>',
+    escudo: '<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
+    coracao: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>'
+  };
+  const quadroDe = (p, n) => n === 3 && p.reel.situacaoTipo ? QUADRO_SITUACAO : QUADROS[n];
+  const textoDe_ = (p, n) => n === 3 && p.reel.situacaoTipo ? SITUACAO_TIPO : VIDEO_EXEMPLO.segs[n].txt;
+  function quadroHtml(q, fmtReel) {
+    if (fmtReel === 'cartao') return `<div class="reel__cartao"><small>${A().esc(q.rot)}</small><b>${A().esc(q.t)}</b><span>${A().esc(q.mao)}</span></div>`;
+    if (fmtReel === 'legenda') return '';
+    const venn = q.ic === 'venn' ? '<span class="reel__venn"><i>dele</i><i>dela</i></span>' : '';
+    return `<div class="reel__papel"><b>${A().esc(q.t)}</b><span class="reel__mao">${A().esc(q.mao)}</span><svg class="reel__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">${IC_Q[q.ic] || ''}</svg>${venn}</div>`;
+  }
   function reelHtml(p) {
-    const a = A(), segs = VIDEO_EXEMPLO.segs, ed = p.status !== 'publicada';
+    const a = A(), segs = VIDEO_EXEMPLO.segs, ed = p.status !== 'publicada', fr = p.reel.formato || 'papel';
     const tl = segs.map((s, n) => {
-      const dentro = p.reel.segs.includes(n), txt = n === 3 && p.reel.situacaoTipo ? SITUACAO_TIPO : s.txt;
-      return `<button type="button" class="est-seg ${dentro ? 'dentro' : ''} ${n === 3 && dentro && !p.reel.situacaoTipo ? 'flag' : ''}" ${ed ? `data-seg="${n}"` : 'disabled'} aria-pressed="${dentro}"><span class="num">${tempo(s.i)}</span><span>${a.esc(txt)}</span>${s.tag && !/^T/.test(s.tag) ? `<i>${s.tag}</i>` : ''}</button>`;
+      const dentro = p.reel.segs.includes(n);
+      return `<button type="button" class="est-seg ${dentro ? 'dentro' : ''} ${n === 3 && dentro && !p.reel.situacaoTipo ? 'flag' : ''}" ${ed ? `data-seg="${n}"` : 'disabled'} aria-pressed="${dentro}"><span class="num">${tempo(s.i)}</span><span>${a.esc(textoDe_(p, n))}</span>${s.tag && !/^T/.test(s.tag) ? `<i>${s.tag}</i>` : ''}</button>`;
     }).join('');
     const midia = videoUrl ? `<video src="${videoUrl}" muted loop playsinline></video>` : `<img src="${foto(p.foto)}" alt="">`;
-    return `<div class="est-reel-wrap"><div class="est-celular est-celular--alto"><div class="reel" id="reel">${midia}<div class="slide__veu"></div><span class="sl-marca">IZADORA TANNUS</span><p class="reel__leg" id="reel-leg">${a.esc(p.titulo.replace('Reel · ', ''))}</p><button class="reel__play" data-ed="play" aria-label="Tocar a prévia">${a.ic('play')}</button><span class="reel__dur num">${mmss(durReel(p))}</span></div></div>
+    const primeiro = p.reel.segs[0] != null ? quadroDe(p, p.reel.segs[0]) : QUADROS[8];
+    const leg = p.reel.segs[0] != null ? legendaHtml(textoDe_(p, p.reel.segs[0]).split(' ').slice(0, 4).join(' '), primeiro.enf) : '';
+    return `<div class="est-reel-wrap">
+      ${ed ? `<div class="abas est-reel-fmt" role="group" aria-label="Formato do reel">${Object.entries(FORMATOS_REEL).map(([k, r]) => `<button type="button" data-formato="${k}" aria-pressed="${fr === k}">${r}</button>`).join('')}</div>` : ''}
+      <div class="est-celular est-celular--alto"><div class="reel reel--${fr}" id="reel"><div class="reel__cam">${midia}</div><div id="reel-quadro">${quadroHtml(primeiro, fr)}</div>
+        <p class="reel__leg" id="reel-leg">${leg}</p><span class="reel__fim" id="reel-fim" hidden><img src="assets/autora-rosto.webp" alt=""><span><b>izatannusfelici</b><small>Izadora Tannus | Família e Patrimônio</small></span><em>Seguir</em></span>
+        <button class="reel__play" data-ed="play" aria-label="Tocar a prévia">${a.ic('play')}</button><span class="reel__dur num">${mmss(durReel(p))}</span></div></div>
       <div class="est-tl"><p class="est-mini-rot">A gravação inteira · ${mmss(VIDEO_EXEMPLO.duracao)}${videoUrl ? ' · a transcrição aqui é de exemplo' : ''}</p><p class="dica" style="margin:0 0 8px">${a.ic('info')}Toque num trecho pra tirar ou pôr de volta.</p><div class="est-segs">${tl}</div></div></div>`;
+  }
+  function legendaHtml(txt, enf) {
+    const a = A(), ws = txt.split(' ');
+    let k = ws.findIndex(w => (enf || []).some(e => w.toLowerCase().startsWith(e.replace(/[.,:]/g, '').toLowerCase())));
+    return ws.map((w, j) => j === k ? `<em>${a.esc(w)}</em>` : a.esc(w)).join(' ');
   }
   function pararReel() { if (tocando) { clearInterval(tocando); tocando = null; } }
   function tocarReel(corpo, p) {
-    const a = A(), leg = a.$('#reel-leg', corpo), v = corpo.querySelector('#reel video'), btn = corpo.querySelector('[data-ed="play"]');
+    const a = A(), leg = a.$('#reel-leg', corpo), qd = a.$('#reel-quadro', corpo), fim = a.$('#reel-fim', corpo), v = corpo.querySelector('#reel video'), btn = corpo.querySelector('[data-ed="play"]'), fr = p.reel.formato || 'papel';
     if (tocando) { pararReel(); if (v) v.pause(); btn.innerHTML = a.ic('play'); return; }
-    const pedacos = [];
-    p.reel.segs.forEach(n => { const txt = n === 3 && p.reel.situacaoTipo ? SITUACAO_TIPO : VIDEO_EXEMPLO.segs[n].txt; const w = txt.split(' '); for (let i = 0; i < w.length; i += 5) pedacos.push(w.slice(i, i + 5).join(' ')); });
-    let i = 0; btn.innerHTML = a.ic('pausa'); if (v) v.play();
-    const passo = () => { if (i >= pedacos.length) { leg.innerHTML = `<b>${MARCA.frase}</b>`; pararReel(); if (v) v.pause(); btn.innerHTML = a.ic('play'); return; } const ws = pedacos[i].split(' '); const k = Math.min(ws.length - 1, 2); leg.innerHTML = ws.map((w, j) => j === k ? `<em>${a.esc(w)}</em>` : a.esc(w)).join(' '); i++; };
-    passo(); tocando = setInterval(passo, 1050);
+    const passos = [];
+    p.reel.segs.forEach(n => { const q = quadroDe(p, n), w = textoDe_(p, n).split(' '); for (let i = 0; i < w.length; i += 4) passos.push({ q, txt: w.slice(i, i + 4).join(' ') }); });
+    let i = 0, ultimo = null; btn.innerHTML = a.ic('pausa'); fim.hidden = true; if (v) v.play();
+    const passo = () => {
+      if (i >= passos.length) { leg.innerHTML = ''; fim.hidden = false; pararReel(); if (v) v.pause(); btn.innerHTML = a.ic('play'); return; }
+      const ps = passos[i]; if (ps.q !== ultimo) { qd.innerHTML = quadroHtml(ps.q, fr); ultimo = ps.q; }
+      leg.innerHTML = legendaHtml(ps.txt, ps.q.enf); i++;
+    };
+    passo(); tocando = setInterval(passo, 900);
   }
 
   /* ---------- editor: ligações (um ouvinte só, que sobrevive às atualizações) ---------- */
@@ -721,7 +919,17 @@
     const conversar = (eu, resp) => { const p = pAtual; p.conversa = (p.conversa || []).concat([{ de: 'eu', t: eu }, { de: 'est', t: resp }]).slice(-8); a.salvar(); a.render(); recarregar(corpo, true); };
     corpo.addEventListener('click', e => {
       if (!ativo()) return;
-      const p = pAtual, alvo = e.target.closest('[data-fix],[data-pedido],[data-seg],[data-ed]');
+      const p = pAtual, sl = e.target.closest('[data-sl-acao]'), fmtR = e.target.closest('[data-formato]');
+      if (sl) {
+        const ac = sl.dataset.slAcao, L = p.slides;
+        if (ac === 'esq' && slideAtual > 0) { [L[slideAtual - 1], L[slideAtual]] = [L[slideAtual], L[slideAtual - 1]]; slideAtual--; }
+        if (ac === 'dir' && slideAtual < L.length - 1) { [L[slideAtual + 1], L[slideAtual]] = [L[slideAtual], L[slideAtual + 1]]; slideAtual++; }
+        if (ac === 'novo') { L.splice(slideAtual + 1, 0, Object.assign({ tipo: 'texto' }, JSON.parse(JSON.stringify(PADRAO_SLIDE.texto)))); slideAtual++; }
+        if (ac === 'apagar' && L.length > 1) { L.splice(slideAtual, 1); slideAtual = Math.min(slideAtual, L.length - 1); }
+        a.salvar(); a.render(); recarregar(corpo); return;
+      }
+      if (fmtR) { p.reel.formato = fmtR.dataset.formato; pararReel(); a.salvar(); recarregar(corpo); return; }
+      const alvo = e.target.closest('[data-fix],[data-pedido],[data-seg],[data-ed]');
       if (!alvo) return;
       if (alvo.dataset.fix) return conversar(alvo.textContent.trim(), aplicarCorrecao(p, alvo.dataset.fix));
       if (alvo.dataset.pedido) return conversar(alvo.dataset.pedido, pedir(p, alvo.dataset.pedido));
@@ -751,7 +959,8 @@
     corpo.addEventListener('focusout', e => {
       const el = e.target; if (!ativo() || !el.isContentEditable) return;
       const p = pAtual, v = el.textContent.trim();
-      if (el.dataset.sl != null) { p.slides[Number(el.dataset.sl)][el.dataset.campo] = v; if (Number(el.dataset.sl) === 0 && el.dataset.campo === 't') p.titulo = v; }
+      if (el.dataset.item != null) p.slides[Number(el.dataset.sl)].itens[Number(el.dataset.item)] = paraMarcas(el);
+      else if (el.dataset.sl != null) { const mv = paraMarcas(el); p.slides[Number(el.dataset.sl)][el.dataset.campo] = mv; if (Number(el.dataset.sl) === 0 && el.dataset.campo === 't') p.titulo = mv.replace(/[*_=]/g, ''); }
       if (el.dataset.st != null) p.stories[Number(el.dataset.st)].p = v;
       if (el.dataset.rot != null) p.roteiro[Number(el.dataset.rot)] = v;
       if (el.dataset.ar) { p.artigo[el.dataset.ar] = v; if (el.dataset.ar === 'titulo') p.titulo = v; }
@@ -759,6 +968,11 @@
       a.salvar(); a.render(); atualizarRevisao(corpo, p);
     });
     corpo.addEventListener('change', e => {
+      if (ativo() && e.target.matches('[data-sl-tipo]')) {
+        const s = pAtual.slides[slideAtual], novo = e.target.value, base = JSON.parse(JSON.stringify(PADRAO_SLIDE[novo]));
+        pAtual.slides[slideAtual] = Object.assign(base, { tipo: novo }, s.t ? { t: s.t } : {}, s.s && 's' in base ? { s: s.s } : {});
+        a.salvar(); a.render(); recarregar(corpo); return;
+      }
       if (!ativo() || e.target.id !== 'est-legenda') return;
       pAtual.legenda = e.target.value; a.salvar(); a.render(); atualizarRevisao(corpo, pAtual);
     });
@@ -780,13 +994,13 @@
       if (/curt|menor|reduz/.test(t)) { p.artigo.secoes = p.artigo.secoes.slice(0, 3); return 'Deixei em três seções.'; }
     }
     if (/curt|menor|reduz/.test(t)) {
-      (p.slides || []).forEach(s => { if (s.tipo === 'texto') s.s = s.s.split(/(?<=[.!?])\s+/)[0]; });
+      (p.slides || []).forEach(s => { if (s.s && s.tipo !== 'capa') s.s = s.s.split(/(?<=[.!?])\s+/)[0]; });
       if (p.legenda) { const partes = p.legenda.split('\n\n'); p.legenda = [partes[0], partes[1] && partes[1].split(/(?<=[.!?])\s+/)[0], MARCA.frase, partes[partes.length - 1]].filter(Boolean).join('\n\n'); }
       return 'Deixei cada tela com uma frase só.';
     }
     if (/gancho|come[çc]|abertura|outro [âa]ngulo/.test(t)) {
       p.ang = (p.ang + 1) % T.angulos.length; const an = T.angulos[p.ang];
-      if (p.slides) p.slides[0].t = an.g; p.titulo = an.g; p.tensao = an.t; if (p.legenda) p.legenda = legendaDe(T, an);
+      if (p.slides) p.slides[0].t = p.formato === 'carrossel' ? enfatizar(an.g) : an.g; p.titulo = an.g; p.tensao = an.t; if (p.legenda) p.legenda = legendaDe(T, an);
       return `Outro gancho, agora pela ${an.t} (${MARCA.tensoes[an.t].nome}).`;
     }
     if (/foto|imagem|capa/.test(t)) { p.foto++; return 'Troquei a foto.'; }
@@ -813,9 +1027,16 @@
       'est-comecar': el => comecar(el.dataset.v),
       'est-ideia': el => fluxoIdeia(el.dataset.texto),
       'est-abrir': el => { const p = peca(el.dataset.id); if (p) abrirEditor(p); },
-      'est-semana': () => sugerirSemana()
+      'est-semana': () => sugerirSemana(),
+      'est-mod-apagar': el => { const f = A().foto(); E().modelos = E().modelos.filter(m => m.id !== el.dataset.id); A().salvar(); A().render(); A().aviso('Modelo tirado.', A().voltar(f)); }
     },
     montar: tela => {
+      const fr = tela.querySelector('#f-ref');
+      if (fr) {
+        let arqs = [];
+        tela.querySelector('#ref-arq').addEventListener('change', e => { arqs = Array.from(e.target.files); if (arqs.length) analisarRef(tela, arqs, ''); });
+        fr.addEventListener('submit', e => { e.preventDefault(); const l = fr.link.value.trim(); if (!l && !arqs.length) { A().aviso('Cole um link ou suba um arquivo.'); return; } analisarRef(tela, arqs, l); });
+      }
       tela.querySelectorAll('.est-peca').forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') { const p = peca(el.dataset.id); if (p) abrirEditor(p); } }));
     }
   }]);
