@@ -98,6 +98,22 @@
       { id: 't7', titulo: 'Mandar o orçamento do testamento', prazo: D(-26), clienteId: 'f9', feita: true }
     ];
 
+    // contas a pagar: as fixas repetem todo mês (o mês passado já pago, este e o próximo em aberto)
+    const contas = [];
+    let nc = 0;
+    const fixa = (descricao, categoria, valor, dia, pagaEsteMes) => [-30, 0, 30].forEach(m => {
+      const v = D(dia + m), paga = m < 0 || (m === 0 && pagaEsteMes);
+      contas.push({ id: 'ct' + (++nc), descricao, categoria, valor, vencimento: v, recorrente: true, grupo: descricao, ...(paga ? { pagoEm: v } : {}) });
+    });
+    fixa('Aluguel da sala', 'Aluguel da sala', 1200, -6, true);
+    fixa('Contador', 'Contador', 450, -1, false);
+    fixa('DAS · Simples Nacional', 'Impostos (DAS)', 640, 4, false);
+    fixa('Internet e celular', 'Internet e telefone', 189.9, -12, true);
+    fixa('Verba de anúncio · Google', 'Anúncios', 600, 12, false);
+    contas.push({ id: 'ct' + (++nc), descricao: 'Anuidade OAB · parcela 11 de 12', categoria: 'OAB e certificado', valor: 98.5, vencimento: D(9) });
+    contas.push({ id: 'ct' + (++nc), descricao: 'Custas do cartório · escritura', categoria: 'Custas de cliente (reembolsar)', valor: 386, vencimento: D(-3), pagoEm: D(-3), obs: 'Reembolsar pela família Gil e Arantes' });
+    contas.push({ id: 'ct' + (++nc), descricao: 'Certificado digital (renovação)', categoria: 'OAB e certificado', valor: 230, vencimento: D(20) });
+
     const contatos = [
       { id: 'c1', nome: 'Tatiane Rocha', canal: 'WhatsApp', assunto: 'Já casou sem pacto e quer saber se ainda dá pra fazer', desde: D(-1), respondido: false },
       { id: 'c2', nome: 'Aline Ribeiro', canal: 'Instagram', assunto: 'Mora junto há seis anos, pergunta sobre união estável', desde: D(-2), respondido: false },
@@ -107,7 +123,7 @@
     return {
       versao: 1, semeadoEm: H, mexeu: false, guia: {}, guiaFechado: false,
       ultimaConferencia: { data: H, hora: '07:02' }, djenNovaEntregue: false,
-      clientes, casos, eventos, intimacoes, intimacaoNova, parcelas, tarefas, contatos,
+      clientes, casos, eventos, intimacoes, intimacaoNova, parcelas, contas, tarefas, contatos,
       esteiraFeita: {}
     };
   }

@@ -99,7 +99,7 @@
   }
 
   /* ---------- estado ---------- */
-  const CAMPOS_DATA = { clientes: ['desde'], casos: ['etapaDesde', 'abertoEm', 'concluidoEm'], eventos: ['data'], intimacoes: ['data'], parcelas: ['vencimento', 'pagoEm'], tarefas: ['prazo'], contatos: ['desde'] };
+  const CAMPOS_DATA = { clientes: ['desde'], casos: ['etapaDesde', 'abertoEm', 'concluidoEm'], eventos: ['data'], intimacoes: ['data'], parcelas: ['vencimento', 'pagoEm'], contas: ['vencimento', 'pagoEm'], tarefas: ['prazo'], contatos: ['desde'] };
   function deslocar(s, n) {
     Object.keys(CAMPOS_DATA).forEach(col => (s[col] || []).forEach(o => CAMPOS_DATA[col].forEach(f => { if (o[f]) o[f] = addDias(o[f], n); })));
     if (s.ultimaConferencia) s.ultimaConferencia.data = addDias(s.ultimaConferencia.data, n);
@@ -108,6 +108,7 @@
     let s = null;
     try { s = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) { s = null; }
     if (!s || s.versao !== 1) return window.PainelDados.semear();
+    if (!s.contas) { s.contas = window.PainelDados.semear().contas; s.semeadoEm = s.semeadoEm || hoje(); }
     // o dia anda junto: o que era "hoje" quando ela mexeu continua sendo hoje
     const n = diffDias(hoje(), s.semeadoEm);
     if (n) { deslocar(s, n); s.semeadoEm = hoje(); }
@@ -156,12 +157,12 @@
     { id: 'casos', rot: 'Casos', ic: 'casos' },
     { id: 'intimacoes', rot: 'Intimações', ic: 'intimacoes' },
     { id: 'tarefas', rot: 'Tarefas', ic: 'tarefas' },
-    { id: 'honorarios', rot: 'Honorários', ic: 'honorarios' }
+    { id: 'honorarios', rot: 'Financeiro', ic: 'honorarios' }
   ].concat(MODS.map(m => ({ id: m.id, rot: m.rot, ic: m.ic })));
   const telaAtual = () => { const h = location.hash.replace('#', ''); return TELAS.some(t => t.id === h) ? h : 'hoje'; };
   function contador(id) {
     if (id === 'intimacoes') { const n = intimacoesNovas().length; return n ? `<span class="contador contador--alerta">${n}</span>` : ''; }
-    if (id === 'honorarios') { const n = parcelasVencidas().length; return n ? `<span class="contador contador--alerta">${n}</span>` : ''; }
+    if (id === 'honorarios') { const n = parcelasVencidas().length + contasVencidas().length; return n ? `<span class="contador contador--alerta">${n}</span>` : ''; }
     if (id === 'tarefas') { const n = tarefasDoDia().length; return n ? `<span class="contador">${n}</span>` : ''; }
     if (id === 'clientes') { const n = contatosEsperando().length; return n ? `<span class="contador">${n}</span>` : ''; }
     const m = MODS.find(x => x.id === id);
@@ -174,7 +175,7 @@
     $('#nav').innerHTML = TELAS.map(t => `<a href="#${t.id}" ${t.id === at ? 'aria-current="page"' : ''}>${ic(t.ic)}<span>${t.rot}</span>${contador(t.id)}</a>`).join('');
     const movel = ['hoje', 'agenda', 'casos', 'clientes'].map(id => TELAS.find(t => t.id === id));
     const naMais = MAIS.includes(at);
-    const contMais = intimacoesNovas().length + parcelasVencidas().length;
+    const contMais = intimacoesNovas().length + parcelasVencidas().length + contasVencidas().length;
     $('#barra-movel').innerHTML = movel.map(t => `<a href="#${t.id}" ${t.id === at ? 'aria-current="page"' : ''}>${ic(t.ic)}<span>${t.rot}</span>${contador(t.id)}</a>`).join('') +
       `<button type="button" data-acao="mais" ${naMais ? 'aria-current="page"' : ''}>${ic('mais')}<span>Mais</span>${contMais ? `<span class="contador contador--alerta">${contMais}</span>` : ''}</button>`;
     const u = S.ultimaConferencia;
@@ -195,12 +196,15 @@
     const evs = eventosDo(H), novas = intimacoesNovas(), venc = parcelasVencidas();
     const venceHoje = S.parcelas.filter(p => !p.pagoEm && p.vencimento === H);
     const esp = contatosEsperando(), est = esteira(), tar = tarefasDoDia();
+    const contasHoje = (S.contas || []).filter(c => !c.pagoEm && c.vencimento <= addDias(H, 3)).sort((x, y) => x.vencimento.localeCompare(y.vencimento));
     const h = new Date().getHours();
     const saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
     const partes = [];
     if (evs.length) partes.push(`<b>${plural(evs.length, 'compromisso', 'compromissos')}</b>`);
     if (novas.length) partes.push(`<span class="alerta">${plural(novas.length, 'intimação nova', 'intimações novas')}</span>`);
     if (venc.length) partes.push(`<span class="alerta">${plural(venc.length, 'parcela vencida', 'parcelas vencidas')}</span>`);
+    const cv = contasHoje.filter(c => c.vencimento < H).length;
+    if (cv) partes.push(`<span class="alerta">${plural(cv, 'conta vencida', 'contas vencidas')}</span>`);
     if (esp.length) partes.push(`<b>${plural(esp.length, 'pessoa esperando', 'pessoas esperando')}</b> resposta`);
     const frase = partes.length ? `${saud}, Izadora. Hoje tem ${partes.length > 1 ? partes.slice(0, -1).join(', ') + ' e ' + partes.slice(-1) : partes[0]}.` : `${saud}, Izadora. Nada pendente hoje: dia livre pra trabalhar nos casos.`;
 
@@ -242,6 +246,7 @@
         <div class="trilho">
           ${painel('Intimações novas', novas.length, intHtml, `<button class="painel__link btn--texto" style="background:none;border:0;padding:0" data-acao="conferir-djen">Conferir agora</button>`)}
           ${painel('Honorários', parc.length, honHtml, `<a class="painel__link" href="#honorarios">Mês</a>`)}
+          ${contasHoje.length ? painel('Contas a pagar', contasHoje.length, `<ul class="lista">${contasHoje.map(c => { const atras = c.vencimento < H; return `<li class="item"><div class="item__linha"><span class="item__titulo">${atras ? '<span class="ponto"></span>' : ''}${esc(c.descricao)}</span><span class="item__meta ${atras ? 'alerta' : ''}">${atras ? 'venceu ' + relativo(c.vencimento) : c.vencimento === H ? 'vence hoje' : 'vence ' + relativo(c.vencimento)}</span></div><p class="item__texto">${esc(c.categoria)} · <span class="num">${brl(c.valor)}</span></p><div class="item__acoes"><button class="btn btn--peq btn--escuro" data-acao="pagar-conta" data-id="${c.id}">Paguei</button></div></li>`; }).join('')}</ul>`, `<a class="painel__link" href="#honorarios">Mês</a>`) : ''}
           ${painel('Esperando sua resposta', esp.length, espHtml)}
           ${painel('Esteira', est.length, estHtml)}
           ${painel('Tarefas de hoje', tar.length, tarHtml, `<a class="painel__link" href="#tarefas">Todas</a>`)}
@@ -461,33 +466,74 @@
       ${grupos.map(([n, l]) => painel(n, l.length, `<div>${(n === 'Feitas' ? l : ordenar(l)).map(linha).join('')}</div>`)).join('<div style="height:16px"></div>') || '<p class="vazio">Nenhuma tarefa. Escreva a primeira no campo acima.</p>'}`;
   }
 
-  /* ================= HONORÁRIOS ================= */
+  /* ================= FINANCEIRO (honorários e contas a pagar) ================= */
+  const CATEGORIAS = ['Aluguel da sala', 'Contador', 'Impostos (DAS)', 'OAB e certificado', 'Internet e telefone', 'Sistemas e assinaturas', 'Anúncios', 'Custas de cliente (reembolsar)', 'Pessoal', 'Outros'];
   let mesOffset = 0;
   function telaHonorarios() {
     const H = hoje(), b = parse(H);
     const ref = new Date(b.getFullYear(), b.getMonth() + mesOffset, 1);
     const chave = `${ref.getFullYear()}-${pad(ref.getMonth() + 1)}`;
-    const nomeMes = `${cap(MESES[ref.getMonth()])} de ${ref.getFullYear()}`;
-    const ps = S.parcelas.filter(p => p.vencimento.slice(0, 7) === chave).sort((a, b2) => a.vencimento.localeCompare(b2.vencimento));
+    const nomeMes = `${cap(MESES[ref.getMonth()])} de ${ref.getFullYear()}`, mesMin = MESES[ref.getMonth()];
     const soma = l => l.reduce((t, p) => t + Number(p.valor), 0);
-    const previsto = soma(ps), recebido = soma(ps.filter(p => p.pagoEm));
-    const vencidas = ps.filter(p => !p.pagoEm && p.vencimento < H), vencido = soma(vencidas);
-    const aberto = previsto - recebido - vencido;
-    const pct = v => previsto ? (v / previsto * 100).toFixed(1) : 0;
-    const linhas = ps.map(p => {
+    const ps = S.parcelas.filter(p => p.vencimento.slice(0, 7) === chave).sort((a, b2) => a.vencimento.localeCompare(b2.vencimento));
+    const cs = (S.contas || []).filter(c => c.vencimento.slice(0, 7) === chave).sort((a, b2) => a.vencimento.localeCompare(b2.vencimento));
+    const recebido = soma(ps.filter(p => p.pagoEm)), aReceber = soma(ps.filter(p => !p.pagoEm));
+    const pago = soma(cs.filter(c => c.pagoEm)), aPagar = soma(cs.filter(c => !c.pagoEm));
+    const vencP = ps.filter(p => !p.pagoEm && p.vencimento < H), vencC = cs.filter(c => !c.pagoEm && c.vencimento < H);
+    const saldo = recebido - pago, previsto = recebido + aReceber - pago - aPagar;
+    const situ = (x, pagoTxt) => x.pagoEm ? `<span class="status-pago">${pagoTxt} em ${dataCurta(x.pagoEm)}</span>` : x.vencimento < H ? `<span class="status-vencido">${pagoTxt === 'Paga' ? 'Vencida' : 'Vencido'} ${relativo(x.vencimento)}</span>` : `<span class="status-aberto">${x.vencimento === H ? 'Vence hoje' : pagoTxt === 'Pago' ? 'A receber' : 'A pagar'}</span>`;
+    const linhasE = ps.map(p => {
       const k = caso(p.casoId), c = k && cliente(k.clienteId);
-      const st = p.pagoEm ? `<span class="status-pago">Pago em ${dataCurta(p.pagoEm)}</span>` : p.vencimento < H ? `<span class="status-vencido">Vencido ${relativo(p.vencimento)}</span>` : `<span class="status-aberto">${p.vencimento === H ? 'Vence hoje' : 'A receber'}</span>`;
-      return `<tr><td><span class="nome">${esc(nomeFamilia(c))}</span><span class="sub">${esc(k ? k.servico : '')}</span></td><td class="some-movel num">${p.n} de ${p.de}</td><td class="num">${dataCurta(p.vencimento)}</td><td class="direita num">${brl(p.valor)}</td><td class="some-movel">${st}</td>
+      return `<tr><td><span class="nome">${esc(nomeFamilia(c))}</span><span class="sub">${esc(k ? k.servico : '')} · parcela ${p.n} de ${p.de}</span></td><td class="num">${dataCurta(p.vencimento)}</td><td class="direita num">${brl(p.valor)}</td><td class="some-movel">${situ(p, 'Pago')}</td>
         <td class="direita">${p.pagoEm ? `<button class="btn btn--peq btn--texto" data-acao="desfazer-baixa" data-id="${p.id}">Desfazer</button>` : `<button class="btn btn--peq btn--escuro" data-acao="baixa" data-id="${p.id}">Dar baixa</button>`}</td></tr>`;
     }).join('');
-    const ext = previsto ? `<p class="extrato">${brl(recebido)} recebidos de ${brl(previsto)} previstos em ${MESES[ref.getMonth()]}.</p>
-      <p class="extrato-sub">${vencido ? `<b class="status-vencido">${brl(vencido)} vencidos</b> em ${plural(vencidas.length, 'parcela', 'parcelas')}. ` : ''}${aberto > 0 ? `${brl(aberto)} ainda a receber no mês.` : vencido ? '' : 'O mês está quitado.'}</p>
-      <div class="barra-mes" role="img" aria-label="${pct(recebido)}% recebido"><i class="pago" style="width:${pct(recebido)}%"></i><i class="vencido" style="width:${pct(vencido)}%"></i></div>` : `<p class="extrato">Nenhuma parcela em ${MESES[ref.getMonth()]}.</p><p class="extrato-sub">Quando você cadastra um honorário parcelado, cada parcela cai no mês certo.</p>`;
-    return `<header class="cab"><div class="cab__texto"><h1 class="titulo">Honorários</h1><p class="resumo">Cada contrato vira parcelas com data. Atrasou, aparece em Hoje.</p></div>
+    const linhasS = cs.map(c => `<tr class="clicavel" data-acao="abrir-conta" data-id="${c.id}"><td><span class="nome">${esc(c.descricao)}</span><span class="sub">${esc(c.categoria)}${c.recorrente ? ' · todo mês' : ''}</span></td><td class="num">${dataCurta(c.vencimento)}</td><td class="direita num">${brl(c.valor)}</td><td class="some-movel">${situ(c, 'Paga')}</td>
+        <td class="direita">${c.pagoEm ? `<button class="btn btn--peq btn--texto" data-acao="desfazer-conta" data-id="${c.id}">Desfazer</button>` : `<button class="btn btn--peq btn--escuro" data-acao="pagar-conta" data-id="${c.id}">Paguei</button>`}</td></tr>`).join('');
+    const porCat = {}; cs.forEach(c => { porCat[c.categoria] = (porCat[c.categoria] || 0) + Number(c.valor); });
+    const cats = Object.entries(porCat).sort((x, y) => y[1] - x[1]), maxCat = cats.length ? cats[0][1] : 1;
+    const alertas = [vencP.length && `<b class="status-vencido">${brl(soma(vencP))} a receber vencidos</b>`, vencC.length && `<b class="status-vencido">${brl(soma(vencC))} em contas vencidas</b>`].filter(Boolean);
+    return `<header class="cab"><div class="cab__texto"><h1 class="titulo">Financeiro</h1><p class="resumo">O que entra e o que sai, mês a mês. Atrasou de um lado ou do outro, aparece em Hoje.</p></div>
       <div class="cab__acoes"><div class="mes-nav"><button class="icone-btn" data-acao="mes" data-v="-1" aria-label="Mês anterior">${ic('esq')}</button><strong>${nomeMes}</strong><button class="icone-btn" data-acao="mes" data-v="1" aria-label="Próximo mês">${ic('dir')}</button></div>
-      <button class="btn btn--principal" data-acao="novo-honorario">${ic('mais2')}Honorário</button></div></header>
-      ${ext}
-      ${ps.length ? `<section class="painel"><table class="tabela"><thead><tr><th>Cliente</th><th class="some-movel">Parcela</th><th>Vence</th><th class="direita">Valor</th><th class="some-movel">Situação</th><th></th></tr></thead><tbody>${linhas}</tbody></table></section>` : ''}`;
+      <button class="btn" data-acao="nova-conta">${ic('mais2')}Conta a pagar</button><button class="btn btn--principal" data-acao="novo-honorario">${ic('mais2')}Honorário</button></div></header>
+      <div class="balanco">
+        <div class="balanco__c"><span>Entrou</span><b class="num">${brl(recebido)}</b><small>${aReceber ? `+ ${brl(aReceber)} a receber` : 'nada mais a receber'}</small></div>
+        <div class="balanco__c"><span>Saiu</span><b class="num">${brl(pago)}</b><small>${aPagar ? `+ ${brl(aPagar)} a pagar` : 'nada mais a pagar'}</small></div>
+        <div class="balanco__c balanco__c--saldo ${saldo < 0 ? 'neg' : ''}"><span>Sobrou em ${mesMin}</span><b class="num">${brl(saldo)}</b><small>se tudo entrar e sair: ${brl(previsto)}</small></div>
+      </div>
+      ${alertas.length ? `<p class="extrato-sub">${alertas.join(' · ')}.</p>` : ''}
+      <section class="painel"><div class="painel__cab"><h2 class="painel__titulo">Entradas · honorários <span class="qtd">${ps.length || ''}</span></h2></div>
+        ${ps.length ? `<table class="tabela"><thead><tr><th>Cliente</th><th>Vence</th><th class="direita">Valor</th><th class="some-movel">Situação</th><th></th></tr></thead><tbody>${linhasE}</tbody></table>` : `<p class="vazio">Nenhuma parcela em ${mesMin}. Quando você cadastra um honorário parcelado, cada parcela cai no mês certo.</p>`}</section>
+      <div class="fin-saidas">
+        <section class="painel"><div class="painel__cab"><h2 class="painel__titulo">Saídas · contas a pagar <span class="qtd">${cs.length || ''}</span></h2><button class="painel__link btn--texto" style="background:none;border:0;padding:0" data-acao="nova-conta">Nova conta</button></div>
+          ${cs.length ? `<table class="tabela"><thead><tr><th>Conta</th><th>Vence</th><th class="direita">Valor</th><th class="some-movel">Situação</th><th></th></tr></thead><tbody>${linhasS}</tbody></table>` : `<p class="vazio">Nenhuma conta em ${mesMin}. Cadastre o aluguel, o contador e o imposto uma vez, como "todo mês", e eles aparecem sozinhos.</p>`}</section>
+        ${cats.length ? `<section class="painel"><div class="painel__cab"><h2 class="painel__titulo">Pra onde foi</h2></div><div class="fin-cats">${cats.map(([n, v]) => `<div><span>${esc(n)}</span><b class="num">${brl(v)}</b><i style="--w:${v / maxCat * 100}%"></i></div>`).join('')}</div></section>` : ''}
+      </div>`;
+  }
+  const contasVencidas = () => (S.contas || []).filter(c => !c.pagoEm && c.vencimento < hoje());
+  function abrirConta(c) {
+    const novo = !c, x = c || { descricao: '', categoria: 'Aluguel da sala', valor: '', vencimento: addDias(hoje(), 7), recorrente: false, obs: '' };
+    abrirFolha(novo ? 'Nova conta a pagar' : 'Conta a pagar', `<form class="form" id="f-conta" autocomplete="off">
+      <label class="campo"><span>O que é</span><input name="descricao" value="${esc(x.descricao)}" required placeholder="Aluguel da sala, contador, DAS…"></label>
+      <div class="grade-campos">
+        <label class="campo"><span>Categoria</span><select name="categoria">${opcoes(CATEGORIAS, x.categoria)}</select></label>
+        <label class="campo"><span>Valor (R$)</span><input type="number" name="valor" min="0" step="0.01" value="${x.valor}" required></label>
+        <label class="campo"><span>Vence em</span><input type="date" name="vencimento" value="${x.vencimento}" required></label>
+        ${novo ? `<label class="campo"><span>Repete</span><select name="repete"><option value="1">Só esta vez</option><option value="12">Todo mês, pelos próximos 12</option></select></label>` : `<div class="campo"><span>Situação</span><p style="margin:10px 0 0">${x.pagoEm ? `Paga em ${dataCurta(x.pagoEm)}` : x.vencimento < hoje() ? '<span class="status-vencido">Vencida</span>' : 'A pagar'}</p></div>`}
+        <label class="campo largo"><span>Observação</span><input name="obs" value="${esc(x.obs || '')}" placeholder="Ex.: reembolsar pela família Duarte"></label>
+      </div>
+      <p class="nota-form"><b>No sistema de verdade</b>, a conta pode vir do e-mail ou de uma foto do boleto, e o Muse te lembra no dia.</p>
+      <div class="form__acoes">${novo ? '' : '<button type="button" class="btn btn--texto btn--perigo" id="conta-apagar">Apagar</button>'}<div><button type="button" class="btn" data-acao="fechar-folha">Cancelar</button><button class="btn btn--principal" type="submit">${novo ? 'Cadastrar' : 'Salvar'}</button></div></div></form>`, corpo => {
+      $('#f-conta', corpo).addEventListener('submit', e => {
+        e.preventDefault(); const d = dadosForm(e.target), f = foto();
+        if (novo) {
+          const n = Number(d.repete || 1), grupo = novoId('g');
+          for (let i = 0; i < n; i++) { const dt = parse(d.vencimento); dt.setMonth(dt.getMonth() + i); S.contas.push({ id: novoId('ct'), descricao: d.descricao.trim(), categoria: d.categoria, valor: Number(d.valor), vencimento: iso(dt), recorrente: n > 1, grupo, obs: d.obs }); }
+          salvar(); fecharFolha(); location.hash = '#honorarios'; render(); aviso(n > 1 ? `Conta cadastrada pros próximos ${n} meses.` : 'Conta cadastrada.', voltar(f));
+        } else { Object.assign(c, { descricao: d.descricao.trim(), categoria: d.categoria, valor: Number(d.valor), vencimento: d.vencimento, obs: d.obs }); salvar(); fecharFolha(); render(); aviso('Conta atualizada.', voltar(f)); }
+      });
+      const ap = $('#conta-apagar', corpo);
+      if (ap) ap.addEventListener('click', () => { const f = foto(); S.contas = S.contas.filter(y => y !== c); salvar(); fecharFolha(); render(); aviso('Conta apagada.', voltar(f)); });
+    });
   }
   function darBaixa(id) {
     const p = S.parcelas.find(x => x.id === id); if (!p) return;
@@ -849,7 +895,11 @@
     'guia': el => { if (el.closest('#guia')) guiaMovelAberto = !guiaMovelAberto; else { S.guiaFechado = !S.guiaFechado; salvar(false); } renderGuia(); },
     'drive': () => aviso('No painel de verdade, este botão abre a pasta da família no seu Google Drive.'),
     'mais': () => abrirMais(),
-    'novo-honorario': () => abrirNovoHonorario()
+    'novo-honorario': () => abrirNovoHonorario(),
+    'nova-conta': () => abrirConta(null),
+    'abrir-conta': el => abrirConta(S.contas.find(c => c.id === el.dataset.id)),
+    'pagar-conta': el => { const c = S.contas.find(x => x.id === el.dataset.id); if (!c) return; const f = foto(); c.pagoEm = hoje(); marcarGuia('conta'); salvar(); render(); aviso(`Paga: ${c.descricao}, ${brl(c.valor)}.`, voltar(f)); },
+    'desfazer-conta': el => { const c = S.contas.find(x => x.id === el.dataset.id); delete c.pagoEm; salvar(); render(); aviso('Pagamento desfeito.'); }
   };
   MODS.forEach(m => Object.assign(ACOES, m.acoes || {}));
   document.addEventListener('click', e => {
