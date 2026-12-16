@@ -738,10 +738,11 @@
   }
 
   /* ================= EDITOR ================= */
-  let slideAtual = 0, tocando = null, moverModo = false;
+  let slideAtual = 0, tocando = null, moverModo = false, blocoSel = 't';
+  const NOME_BLOCO = { t: 'Título', s: 'Texto', mao: 'Frase à mão', ponte: 'Pergunta do pé', cta: 'Botão', arroba: '@', selo: 'Selo do perfil', card: 'Foto', recorte: 'Sua foto', ilu: 'Desenho', check: 'Checklist', comp: 'Comparação' };
   function abrirEditor(p) {
     const a = A();
-    slideAtual = 0; moverModo = false; pararReel();
+    slideAtual = 0; moverModo = false; blocoSel = 't'; pararReel();
     a.abrirFolha(`${FORMATOS[p.formato].rot}${p.status === 'publicada' ? ' · publicada' : ''}`, htmlEditor(p), corpo => montarEditor(corpo, p), { larga: true });
   }
   function htmlEditor(p) {
@@ -793,7 +794,7 @@
   }
   function slideHtml(p, s, i) {
     const a = A(), ed = p.status !== 'publicada' && !moverModo ? 'true' : 'false';
-    const M = k => { const q = (s.pos || {})[k]; return ` data-mov="${k}"${q ? ` style="translate:${q.x}cqw ${q.y}cqw"` : ''}`; };
+    const M = k => { const q = (s.pos || {})[k], f = (s.esc || {})[k], st = (q ? `translate:${q.x}cqw ${q.y}cqw;` : '') + (f ? `--f:${f};` : ''); return ` data-mov="${k}"${st ? ` style="${st}"` : ''}${k === blocoSel ? ' data-sel="1"' : ''}`; };
     const C = (campo, cls, tag = 'p') => s[campo] ? `<${tag} class="${cls}"${M(campo)} contenteditable="${ed}" data-sl="${i}" data-campo="${campo}">${fmt(s[campo])}</${tag}>` : '';
     const selo = `<span class="sl-pill"${M('selo')}><img src="assets/autora-rosto.webp" alt=""><span><b>izatannusfelici<i aria-hidden="true"></i></b><small>Izadora Tannus | Família e Patrimônio</small></span></span>`;
     const arroba = `<span class="sl-arroba"${M('arroba')}>@izatannusfelici</span>`;
@@ -820,7 +821,8 @@
       <button type="button" class="icone-btn" data-sl-acao="esq" aria-label="Mover pra trás" ${slideAtual ? '' : 'disabled'}>${a.ic('esq')}</button>
       <button type="button" class="icone-btn" data-sl-acao="dir" aria-label="Mover pra frente" ${slideAtual < p.slides.length - 1 ? '' : 'disabled'}>${a.ic('dir')}</button>
       <button type="button" class="btn btn--peq ${moverModo ? 'btn--escuro' : ''}" data-sl-acao="mover" aria-pressed="${moverModo}">${a.ic('mover')}${moverModo ? 'Movendo' : 'Mover'}</button>
-      ${s.pos && Object.keys(s.pos).length ? `<button type="button" class="btn btn--peq btn--texto" data-sl-acao="reset">Voltar ao lugar</button>` : ''}
+      <span class="est-slbar__tam"><span title="Clique num texto ou numa imagem do slide pra escolher">${NOME_BLOCO[blocoSel] || 'Título'}</span><button type="button" class="icone-btn" data-sl-acao="menor" aria-label="Diminuir">A−</button><button type="button" class="icone-btn" data-sl-acao="maior" aria-label="Aumentar">A+</button></span>
+      ${(s.pos && Object.keys(s.pos).length) || (s.esc && Object.keys(s.esc).length) ? `<button type="button" class="btn btn--peq btn--texto" data-sl-acao="reset">Voltar ao original</button>` : ''}
       <button type="button" class="btn btn--peq" data-sl-acao="novo">${a.ic('mais2')}Slide</button>
       <button type="button" class="btn btn--peq btn--texto btn--perigo" data-sl-acao="apagar" ${p.slides.length > 1 ? '' : 'disabled'}>Apagar</button></div>`;
   }
@@ -931,7 +933,11 @@
         if (ac === 'novo') { L.splice(slideAtual + 1, 0, Object.assign({ tipo: 'texto' }, JSON.parse(JSON.stringify(PADRAO_SLIDE.texto)))); slideAtual++; }
         if (ac === 'apagar' && L.length > 1) { L.splice(slideAtual, 1); slideAtual = Math.min(slideAtual, L.length - 1); }
         if (ac === 'mover') { moverModo = !moverModo; recarregar(corpo); return; }
-        if (ac === 'reset') delete L[slideAtual].pos;
+        if (ac === 'reset') { delete L[slideAtual].pos; delete L[slideAtual].esc; }
+        if (ac === 'menor' || ac === 'maior') {
+          const sl = L[slideAtual], atual = (sl.esc || {})[blocoSel] || 1, novo = Math.round(Math.max(.5, Math.min(2.2, atual * (ac === 'maior' ? 1.1 : 1 / 1.1))) * 100) / 100;
+          sl.esc = Object.assign({}, sl.esc, { [blocoSel]: novo }); if (novo === 1) delete sl.esc[blocoSel];
+        }
         a.salvar(); a.render(); recarregar(corpo); return;
       }
       if (fmtR) { p.reel.formato = fmtR.dataset.formato; pararReel(); a.salvar(); recarregar(corpo); return; }
@@ -958,11 +964,14 @@
         pararReel(); a.salvar(); a.fecharFolha(); a.render();
       }
     });
+    const trocarBarra = () => { const bar = corpo.querySelector('.est-slbar'); if (bar) { const t = document.createElement('div'); t.innerHTML = barraSlide(pAtual); bar.replaceWith(t.firstElementChild); } corpo.querySelectorAll('.est-slides [data-sel]').forEach(x => x.removeAttribute('data-sel')); const sel = corpo.querySelector(`.est-slides [data-mov="${blocoSel}"]`); if (sel) sel.setAttribute('data-sel', '1'); };
+    corpo.addEventListener('focusin', e => { const el = e.target.closest && e.target.closest('.est-slides [data-mov]'); if (ativo() && el && pAtual.formato === 'carrossel') { blocoSel = el.dataset.mov; trocarBarra(); } });
+    corpo.addEventListener('click', e => { const el = e.target.closest('.est-slides [data-mov]'); if (ativo() && el && !moverModo && pAtual.formato === 'carrossel' && !el.isContentEditable) { blocoSel = el.dataset.mov; trocarBarra(); } });
     corpo.addEventListener('pointerdown', e => {
       if (!ativo() || !moverModo) return;
       const el = e.target.closest('.est-slides [data-mov]'); if (!el) return;
       e.preventDefault();
-      const box = el.closest('.est-slides').getBoundingClientRect(), s = pAtual.slides[slideAtual], k = el.dataset.mov;
+      const box = el.closest('.est-slides').getBoundingClientRect(), s = pAtual.slides[slideAtual], k = el.dataset.mov; blocoSel = k;
       const ini = (s.pos || {})[k] || { x: 0, y: 0 }, x0 = e.clientX, y0 = e.clientY, esc = 100 / box.width, lim = v => Math.max(-90, Math.min(90, v));
       el.setPointerCapture(e.pointerId); el.classList.add('arrastando');
       const mv = ev => { const x = lim(ini.x + (ev.clientX - x0) * esc), y = lim(ini.y + (ev.clientY - y0) * esc); el.style.translate = `${x.toFixed(1)}cqw ${y.toFixed(1)}cqw`; el._p = { x: +x.toFixed(1), y: +y.toFixed(1) }; };
