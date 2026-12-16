@@ -67,6 +67,8 @@
     info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
     seguir: '<path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>'
   };
+  const MODS = window.PainelModulos || [];
+  MODS.forEach(m => Object.assign(P, m.icones || {}));
   const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
   /* ---------- domínio ---------- */
@@ -155,20 +157,23 @@
     { id: 'intimacoes', rot: 'Intimações', ic: 'intimacoes' },
     { id: 'tarefas', rot: 'Tarefas', ic: 'tarefas' },
     { id: 'honorarios', rot: 'Honorários', ic: 'honorarios' }
-  ];
+  ].concat(MODS.map(m => ({ id: m.id, rot: m.rot, ic: m.ic })));
   const telaAtual = () => { const h = location.hash.replace('#', ''); return TELAS.some(t => t.id === h) ? h : 'hoje'; };
   function contador(id) {
     if (id === 'intimacoes') { const n = intimacoesNovas().length; return n ? `<span class="contador contador--alerta">${n}</span>` : ''; }
     if (id === 'honorarios') { const n = parcelasVencidas().length; return n ? `<span class="contador contador--alerta">${n}</span>` : ''; }
     if (id === 'tarefas') { const n = tarefasDoDia().length; return n ? `<span class="contador">${n}</span>` : ''; }
     if (id === 'clientes') { const n = contatosEsperando().length; return n ? `<span class="contador">${n}</span>` : ''; }
+    const m = MODS.find(x => x.id === id);
+    if (m && m.contador) { const n = m.contador(); return n ? `<span class="contador">${n}</span>` : ''; }
     return '';
   }
+  const MAIS = ['intimacoes', 'tarefas', 'honorarios'].concat(MODS.map(m => m.id));
   function renderNav() {
     const at = telaAtual();
     $('#nav').innerHTML = TELAS.map(t => `<a href="#${t.id}" ${t.id === at ? 'aria-current="page"' : ''}>${ic(t.ic)}<span>${t.rot}</span>${contador(t.id)}</a>`).join('');
     const movel = ['hoje', 'agenda', 'casos', 'clientes'].map(id => TELAS.find(t => t.id === id));
-    const naMais = ['intimacoes', 'tarefas', 'honorarios'].includes(at);
+    const naMais = MAIS.includes(at);
     const contMais = intimacoesNovas().length + parcelasVencidas().length;
     $('#barra-movel').innerHTML = movel.map(t => `<a href="#${t.id}" ${t.id === at ? 'aria-current="page"' : ''}>${ic(t.ic)}<span>${t.rot}</span>${contador(t.id)}</a>`).join('') +
       `<button type="button" data-acao="mais" ${naMais ? 'aria-current="page"' : ''}>${ic('mais')}<span>Mais</span>${contMais ? `<span class="contador contador--alerta">${contMais}</span>` : ''}</button>`;
@@ -240,6 +245,7 @@
           ${painel('Esperando sua resposta', esp.length, espHtml)}
           ${painel('Esteira', est.length, estHtml)}
           ${painel('Tarefas de hoje', tar.length, tarHtml, `<a class="painel__link" href="#tarefas">Todas</a>`)}
+          ${MODS.map(m => m.hoje ? m.hoje() : '').join('')}
         </div>
       </div>`;
   }
@@ -492,7 +498,8 @@
 
   /* ================= FOLHA LATERAL ================= */
   const folha = $('#folha');
-  function abrirFolha(titulo, html, montar) {
+  function abrirFolha(titulo, html, montar, opts = {}) {
+    folha.classList.toggle('folha--larga', !!opts.larga);
     $('#folha-titulo').textContent = titulo;
     $('#folha-corpo').innerHTML = html;
     if (!folha.open) folha.showModal();
@@ -715,7 +722,7 @@
 
   /* menu "mais" no celular */
   function abrirMais() {
-    abrirFolha('Mais', `<nav class="ficha">${['intimacoes', 'tarefas', 'honorarios'].map(id => { const t = TELAS.find(x => x.id === id); return `<a class="btn" style="justify-content:flex-start;height:52px" href="#${id}" data-acao="fechar-folha">${ic(t.ic)}${t.rot}${contador(id).replace('contador', 'contador').replace('class="contador"', 'class="contador" style="background:var(--claro-2);color:var(--tinta)"')}</a>`; }).join('')}
+    abrirFolha('Mais', `<nav class="ficha">${MAIS.map(id => { const t = TELAS.find(x => x.id === id); return `<a class="btn" style="justify-content:flex-start;height:52px" href="#${id}" data-acao="fechar-folha">${ic(t.ic)}${t.rot}${contador(id).replace('contador', 'contador').replace('class="contador"', 'class="contador" style="background:var(--claro-2);color:var(--tinta)"')}</a>`; }).join('')}
       <p class="nota-form">DJEN conferido pela OAB/SP 308.083 · ${S.ultimaConferencia.data === hoje() ? 'hoje' : dataCurta(S.ultimaConferencia.data)} às ${horaBonita(S.ultimaConferencia.hora)}</p>
       <button type="button" class="btn btn--texto" data-acao="restaurar">${ic('girar')}Restaurar dados de exemplo</button></nav>`);
   }
@@ -727,7 +734,7 @@
     { k: 'baixa', t: 'Dê baixa numa parcela', h: '#honorarios' },
     { k: 'mover', t: 'Leve um caso pra próxima etapa', h: '#casos' },
     { k: 'familia', t: 'Cadastre uma família nova', h: '#clientes' }
-  ];
+  ].concat(...MODS.map(m => m.passos || []));
   let guiaMovelAberto = false;
   function renderGuia() {
     const feitos = PASSOS.filter(p => S.guia[p.k]).length, tudo = feitos === PASSOS.length;
@@ -751,6 +758,7 @@
 
   /* ================= RENDER ================= */
   const VIEWS = { hoje: telaHoje, agenda: telaAgenda, clientes: telaClientes, casos: telaCasos, intimacoes: telaIntimacoes, tarefas: telaTarefas, honorarios: telaHonorarios };
+  MODS.forEach(m => { VIEWS[m.id] = () => m.tela(); });
   let ultimaTela = null;
   function render() {
     const t = telaAtual();
@@ -777,6 +785,8 @@
       });
     }
     if (t === 'casos') montarArraste();
+    const mod = MODS.find(m => m.id === t);
+    if (mod && mod.montar) mod.montar($('#tela'));
     if (t === 'agenda') {
       const hora = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hora')) || 56;
       $$('.semana__col').forEach(col => col.addEventListener('click', e => {
@@ -841,6 +851,7 @@
     'mais': () => abrirMais(),
     'novo-honorario': () => abrirNovoHonorario()
   };
+  MODS.forEach(m => Object.assign(ACOES, m.acoes || {}));
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-acao]');
     if (!el || !ACOES[el.dataset.acao]) return;
@@ -865,7 +876,13 @@
   // a linha do "agora" anda sozinha
   setInterval(() => { if (!folha.open && ['hoje', 'agenda'].includes(telaAtual()) && !document.activeElement.matches('input, textarea, select')) render(); }, 60000);
 
+  window.PainelAPI = {
+    get S() { return S; }, $, $$, esc, ic, aviso, abrirFolha, fecharFolha, salvar, render, foto, voltar, marcarGuia, painel,
+    hoje, addDias, diffDias, parse, iso, dataCurta, dataMedia, dataLonga, relativo, brl, plural, novoId, cap, SEMANA, MESES,
+    cliente, caso, nomeFamilia, primeiro, horaBonita, telaAtual
+  };
   S = carregar();
+  MODS.forEach(m => m.iniciar && m.iniciar());
   salvar(false);
   render();
 })();
