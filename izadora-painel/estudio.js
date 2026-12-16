@@ -473,7 +473,8 @@
     play: '<path d="m6 3 14 9-14 9V3z"/>',
     pausa: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
     marca: '<path d="M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20Z"/><path d="M12 6v6l3 3"/>',
-    numeros: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>'
+    numeros: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+    mover: '<path d="M12 2v20M2 12h20"/><path d="m9 5 3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>'
   };
 
   /* ================= TELA ================= */
@@ -737,10 +738,10 @@
   }
 
   /* ================= EDITOR ================= */
-  let slideAtual = 0, tocando = null;
+  let slideAtual = 0, tocando = null, moverModo = false;
   function abrirEditor(p) {
     const a = A();
-    slideAtual = 0; pararReel();
+    slideAtual = 0; moverModo = false; pararReel();
     a.abrirFolha(`${FORMATOS[p.formato].rot}${p.status === 'publicada' ? ' · publicada' : ''}`, htmlEditor(p), corpo => montarEditor(corpo, p), { larga: true });
   }
   function htmlEditor(p) {
@@ -780,9 +781,9 @@
   function preview(p) {
     if (p.formato === 'carrossel' || p.formato === 'post') {
       const n = p.slides.length;
-      return `<div class="est-celular"><div class="est-slides">${slideHtml(p, p.slides[slideAtual], slideAtual)}</div></div>
+      return `<div class="est-celular"><div class="est-slides${moverModo ? ' movendo' : ''}">${slideHtml(p, p.slides[slideAtual], slideAtual)}</div></div>
         ${n > 1 ? `<div class="est-nav"><button class="icone-btn" data-ed="ant" aria-label="Anterior">${A().ic('esq')}</button><span class="num">${slideAtual + 1} de ${n}</span><button class="icone-btn" data-ed="prox" aria-label="Próximo">${A().ic('dir')}</button></div>` : ''}
-        ${barraSlide(p)}<p class="dica" style="justify-content:center">${A().ic('seguir')}Clique no texto pra editar. *itálico*, _sublinhado_, ==marca==.</p>`;
+        ${barraSlide(p)}<p class="dica" style="justify-content:center">${moverModo ? `${A().ic('mover')}Arraste textos e imagens pra onde quiser. Clique em Movendo pra voltar a editar o texto.` : `${A().ic('seguir')}Clique no texto pra editar. *itálico*, _sublinhado_, ==marca==.`}</p>`;
     }
     if (p.formato === 'stories') return `<div class="est-celular est-celular--alto">${storyHtml(p, 0)}</div><div class="est-celular est-celular--alto est-celular--2">${p.stories[1] ? storyHtml(p, 1) : ''}</div>`;
     if (p.formato === 'roteiro') return `<div class="est-roteiro"><p class="est-mini-rot">Roteiro pra gravar · uns 45 segundos</p><ol>${p.roteiro.map((l, i) => `<li><span class="num">${i === 0 ? '0–3s' : i === p.roteiro.length - 1 ? 'fim' : `${3 + (i - 1) * 12}–${3 + i * 12}s`}</span><p contenteditable="${p.status !== 'publicada'}" data-rot="${i}">${A().esc(l)}</p></li>`).join('')}</ol><p class="nota-form">Grave no celular, olhando pra câmera, e suba em <b>Gravei um vídeo</b>. O Estúdio corta e legenda.</p></div>`;
@@ -791,18 +792,19 @@
     return '';
   }
   function slideHtml(p, s, i) {
-    const a = A(), ed = p.status !== 'publicada' ? 'true' : 'false';
-    const C = (campo, cls, tag = 'p') => s[campo] ? `<${tag} class="${cls}" contenteditable="${ed}" data-sl="${i}" data-campo="${campo}">${fmt(s[campo])}</${tag}>` : '';
-    const selo = '<span class="sl-pill"><img src="assets/autora-rosto.webp" alt=""><span><b>izatannusfelici<i aria-hidden="true"></i></b><small>Izadora Tannus | Família e Patrimônio</small></span></span>';
-    const arroba = '<span class="sl-arroba">@izatannusfelici</span>';
+    const a = A(), ed = p.status !== 'publicada' && !moverModo ? 'true' : 'false';
+    const M = k => { const q = (s.pos || {})[k]; return ` data-mov="${k}"${q ? ` style="translate:${q.x}cqw ${q.y}cqw"` : ''}`; };
+    const C = (campo, cls, tag = 'p') => s[campo] ? `<${tag} class="${cls}"${M(campo)} contenteditable="${ed}" data-sl="${i}" data-campo="${campo}">${fmt(s[campo])}</${tag}>` : '';
+    const selo = `<span class="sl-pill"${M('selo')}><img src="assets/autora-rosto.webp" alt=""><span><b>izatannusfelici<i aria-hidden="true"></i></b><small>Izadora Tannus | Família e Patrimônio</small></span></span>`;
+    const arroba = `<span class="sl-arroba"${M('arroba')}>@izatannusfelici</span>`;
     switch (s.tipo) {
       case 'capa': return `<div class="slide sl-capa"><img class="sl-bg" src="${foto(p.foto)}" alt=""><div class="sl-veu"></div><div class="sl-capa__txt">${selo}${C('t', 'sl-t', 'b')}${C('s', 'sl-s')}</div></div>`;
       case 'escuro': return `<div class="slide sl-escuro">${C('t', 'sl-t', 'b')}${C('s', 'sl-s')}${C('ponte', 'sl-ponte')}</div>`;
-      case 'mao': return `<div class="slide sl-creme">${C('t', 'sl-t', 'b')}${C('mao', 'sl-mao')}${C('s', 'sl-s')}${s.ic ? `<svg class="sl-ilu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".45" stroke-linecap="round" stroke-linejoin="round">${IC_Q[s.ic] || ''}</svg>` : ''}${C('ponte', 'sl-ponte')}</div>`;
-      case 'checklist': return `<div class="slide sl-creme">${C('t', 'sl-t', 'b')}${C('mao', 'sl-mao sl-mao--peq')}<div class="sl-check">${(s.itens || []).map((it, j) => `<p contenteditable="${ed}" data-sl="${i}" data-item="${j}">${fmt(it)}</p>`).join('')}</div></div>`;
-      case 'comp': return `<div class="slide sl-creme">${C('t', 'sl-t', 'b')}<div class="sl-comp">${['a', 'b'].map((k, j) => `<div class="sl-comp__c${j ? ' esc' : ''}">${COMP_IC[j]}<small>${a.esc(s[k][0])}</small><b>${fmt(s[k][1])}</b><span>${a.esc(s[k][2])}</span></div>`).join('')}</div>${C('ponte', 'sl-ponte')}</div>`;
-      case 'foto': return `<div class="slide sl-creme">${C('t', 'sl-t', 'b')}${C('s', 'sl-s')}<img class="sl-card" src="${foto(p.foto + i)}" alt="">${C('ponte', 'sl-ponte')}</div>`;
-      case 'fecho': return `<div class="slide sl-creme sl-fecho">${arroba}<img class="sl-recorte" src="assets/iza-recorte.png" alt=""><div class="sl-fecho__txt">${C('t', 'sl-t', 'b')}${C('mao', 'sl-mao')}${C('s', 'sl-s')}${s.cta ? `<span class="sl-cta">${a.esc(s.cta)}</span>` : ''}</div></div>`;
+      case 'mao': return `<div class="slide sl-creme">${C('t', 'sl-t', 'b')}${C('mao', 'sl-mao')}${C('s', 'sl-s')}${s.ic ? `<svg class="sl-ilu"${M('ilu')} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".45" stroke-linecap="round" stroke-linejoin="round">${IC_Q[s.ic] || ''}</svg>` : ''}${C('ponte', 'sl-ponte')}</div>`;
+      case 'checklist': return `<div class="slide sl-creme">${C('t', 'sl-t', 'b')}${C('mao', 'sl-mao sl-mao--peq')}<div class="sl-check"${M('check')}>${(s.itens || []).map((it, j) => `<p contenteditable="${ed}" data-sl="${i}" data-item="${j}">${fmt(it)}</p>`).join('')}</div></div>`;
+      case 'comp': return `<div class="slide sl-creme">${C('t', 'sl-t', 'b')}<div class="sl-comp"${M('comp')}>${['a', 'b'].map((k, j) => `<div class="sl-comp__c${j ? ' esc' : ''}">${COMP_IC[j]}<small>${a.esc(s[k][0])}</small><b>${fmt(s[k][1])}</b><span>${a.esc(s[k][2])}</span></div>`).join('')}</div>${C('ponte', 'sl-ponte')}</div>`;
+      case 'foto': return `<div class="slide sl-creme">${C('t', 'sl-t', 'b')}${C('s', 'sl-s')}<img class="sl-card"${M('card')} src="${foto(p.foto + i)}" alt="">${C('ponte', 'sl-ponte')}</div>`;
+      case 'fecho': return `<div class="slide sl-creme sl-fecho">${arroba}<img class="sl-recorte"${M('recorte')} src="assets/iza-recorte.png" alt=""><div class="sl-fecho__txt">${C('t', 'sl-t', 'b')}${C('mao', 'sl-mao')}${C('s', 'sl-s')}${s.cta ? `<span class="sl-cta"${M('cta')}>${a.esc(s.cta)}</span>` : ''}</div></div>`;
       case 'frase': case 'citacao': return `<div class="slide sl-frase"><img class="sl-bg" src="${foto(p.foto)}" alt=""><div class="sl-nevoa"></div>${C('t', 'sl-t', 'b')}${arroba}</div>`;
       default: return `<div class="slide sl-creme">${C('t', 'sl-t', 'b')}${C('s', 'sl-s')}${C('ponte', 'sl-ponte')}</div>`;
     }
@@ -817,6 +819,8 @@
     return `<div class="est-slbar"><select data-sl-tipo data-sem-foco="1" aria-label="Tipo do slide">${Object.entries(TIPOS_SLIDE).map(([k, r]) => `<option value="${k}" ${k === s.tipo ? 'selected' : ''}>${r}</option>`).join('')}</select>
       <button type="button" class="icone-btn" data-sl-acao="esq" aria-label="Mover pra trás" ${slideAtual ? '' : 'disabled'}>${a.ic('esq')}</button>
       <button type="button" class="icone-btn" data-sl-acao="dir" aria-label="Mover pra frente" ${slideAtual < p.slides.length - 1 ? '' : 'disabled'}>${a.ic('dir')}</button>
+      <button type="button" class="btn btn--peq ${moverModo ? 'btn--escuro' : ''}" data-sl-acao="mover" aria-pressed="${moverModo}">${a.ic('mover')}${moverModo ? 'Movendo' : 'Mover'}</button>
+      ${s.pos && Object.keys(s.pos).length ? `<button type="button" class="btn btn--peq btn--texto" data-sl-acao="reset">Voltar ao lugar</button>` : ''}
       <button type="button" class="btn btn--peq" data-sl-acao="novo">${a.ic('mais2')}Slide</button>
       <button type="button" class="btn btn--peq btn--texto btn--perigo" data-sl-acao="apagar" ${p.slides.length > 1 ? '' : 'disabled'}>Apagar</button></div>`;
   }
@@ -926,6 +930,8 @@
         if (ac === 'dir' && slideAtual < L.length - 1) { [L[slideAtual + 1], L[slideAtual]] = [L[slideAtual], L[slideAtual + 1]]; slideAtual++; }
         if (ac === 'novo') { L.splice(slideAtual + 1, 0, Object.assign({ tipo: 'texto' }, JSON.parse(JSON.stringify(PADRAO_SLIDE.texto)))); slideAtual++; }
         if (ac === 'apagar' && L.length > 1) { L.splice(slideAtual, 1); slideAtual = Math.min(slideAtual, L.length - 1); }
+        if (ac === 'mover') { moverModo = !moverModo; recarregar(corpo); return; }
+        if (ac === 'reset') delete L[slideAtual].pos;
         a.salvar(); a.render(); recarregar(corpo); return;
       }
       if (fmtR) { p.reel.formato = fmtR.dataset.formato; pararReel(); a.salvar(); recarregar(corpo); return; }
@@ -951,6 +957,20 @@
         }
         pararReel(); a.salvar(); a.fecharFolha(); a.render();
       }
+    });
+    corpo.addEventListener('pointerdown', e => {
+      if (!ativo() || !moverModo) return;
+      const el = e.target.closest('.est-slides [data-mov]'); if (!el) return;
+      e.preventDefault();
+      const box = el.closest('.est-slides').getBoundingClientRect(), s = pAtual.slides[slideAtual], k = el.dataset.mov;
+      const ini = (s.pos || {})[k] || { x: 0, y: 0 }, x0 = e.clientX, y0 = e.clientY, esc = 100 / box.width, lim = v => Math.max(-90, Math.min(90, v));
+      el.setPointerCapture(e.pointerId); el.classList.add('arrastando');
+      const mv = ev => { const x = lim(ini.x + (ev.clientX - x0) * esc), y = lim(ini.y + (ev.clientY - y0) * esc); el.style.translate = `${x.toFixed(1)}cqw ${y.toFixed(1)}cqw`; el._p = { x: +x.toFixed(1), y: +y.toFixed(1) }; };
+      const up = () => {
+        el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.classList.remove('arrastando');
+        if (el._p) { s.pos = Object.assign({}, s.pos, { [k]: el._p }); a.salvar(); a.render(); const bar = corpo.querySelector('.est-slbar'); if (bar) { const t = document.createElement('div'); t.innerHTML = barraSlide(pAtual); bar.replaceWith(t.firstElementChild); } }
+      };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up);
     });
     corpo.addEventListener('submit', e => {
       if (!ativo() || e.target.id !== 'f-pedido') return;

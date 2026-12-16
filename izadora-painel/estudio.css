@@ -320,6 +320,9 @@
 .est-slbar select { height: 32px; border-radius: 999px; border: 1px solid var(--linha-forte); background: #fff; padding: 0 30px 0 12px; font-size: 0.82rem; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2356687A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
 .est-slbar .icone-btn { width: 32px; height: 32px; }
 .est-slbar .icone-btn:disabled { opacity: .35; cursor: default; }
+.est-slides.movendo [data-mov] { cursor: grab; outline: 1px dashed rgba(166, 85, 63, .7); outline-offset: 2px; touch-action: none; user-select: none; }
+.est-slides.movendo [data-mov]:hover { outline-color: var(--coral-esc); }
+.est-slides.movendo .arrastando { cursor: grabbing; outline-style: solid; }
 
 /* ---------- reel nos formatos dela ---------- */
 .reel { position: relative; aspect-ratio: 9 / 16; overflow: hidden; container-type: inline-size; background: #222; font-family: "Montserrat", "Figtree", sans-serif; }
