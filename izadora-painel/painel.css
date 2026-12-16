@@ -301,6 +301,17 @@ img { display: block; }
 .caso__avancar { position: absolute; top: 7px; right: 6px; width: 28px; height: 28px; }
 .caso__avancar svg { width: 15px; height: 15px; }
 
+/* ---------- FUNIL ---------- */
+.lead__prox { display: flex; gap: 6px; align-items: flex-start; font-size: 0.78rem; color: var(--tinta-2); background: var(--claro); border-radius: 8px; padding: 5px 8px; margin-top: 2px; line-height: 1.3; }
+.lead__prox svg { width: 13px; height: 13px; flex: none; margin-top: 1px; color: var(--cobre-esc); }
+.lead__prox.hoje { background: rgba(46, 95, 127, .1); color: #234B66; }
+.lead__prox.alerta { background: rgba(232, 132, 107, .16); color: var(--t-consulta-tinta); font-weight: 500; }
+.lead__prox.alerta svg { color: var(--coral-esc); }
+.funil-pe { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); gap: 16px; margin-top: 18px; align-items: start; }
+.lead-etapas { display: flex; flex-wrap: wrap; gap: 4px; }
+.lead-etapas span { font-size: 0.74rem; padding: 4px 9px; border-radius: 999px; background: var(--claro); color: var(--tinta-3); }
+.lead-etapas span.ativa { background: var(--marinho); color: var(--claro); font-weight: 600; }
+
 /* ---------- CLIENTES ---------- */
 .busca { position: relative; width: min(320px, 100%); }
 .busca svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--tinta-3); pointer-events: none; }
@@ -449,7 +460,7 @@ img { display: block; }
   .nova-tarefa .entrada:first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 1020px) {
-  .fin-saidas { grid-template-columns: 1fr; }
+  .fin-saidas, .funil-pe { grid-template-columns: 1fr; }
   .mesa { grid-template-columns: 1fr; }
   .trilho { grid-template-columns: 1fr 1fr; align-items: start; }
 }

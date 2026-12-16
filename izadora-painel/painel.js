@@ -50,6 +50,7 @@
     honorarios: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
     mais: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
     mais2: '<path d="M5 12h14M12 5v14"/>',
+    funil: '<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
     x: '<path d="M18 6 6 18M6 6l12 12"/>',
     seta: '<path d="M5 12h14M12 5l7 7-7 7"/>',
     esq: '<path d="m15 18-6-6 6-6"/>',
@@ -99,7 +100,7 @@
   }
 
   /* ---------- estado ---------- */
-  const CAMPOS_DATA = { clientes: ['desde'], casos: ['etapaDesde', 'abertoEm', 'concluidoEm'], eventos: ['data'], intimacoes: ['data'], parcelas: ['vencimento', 'pagoEm'], contas: ['vencimento', 'pagoEm'], tarefas: ['prazo'], contatos: ['desde'] };
+  const CAMPOS_DATA = { clientes: ['desde'], casos: ['etapaDesde', 'abertoEm', 'concluidoEm'], eventos: ['data'], intimacoes: ['data'], parcelas: ['vencimento', 'pagoEm'], contas: ['vencimento', 'pagoEm'], tarefas: ['prazo'], contatos: ['desde', 'etapaDesde', 'proxData'] };
   function deslocar(s, n) {
     Object.keys(CAMPOS_DATA).forEach(col => (s[col] || []).forEach(o => CAMPOS_DATA[col].forEach(f => { if (o[f]) o[f] = addDias(o[f], n); })));
     if (s.ultimaConferencia) s.ultimaConferencia.data = addDias(s.ultimaConferencia.data, n);
@@ -108,7 +109,20 @@
     let s = null;
     try { s = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) { s = null; }
     if (!s || s.versao !== 1) return window.PainelDados.semear();
-    if (!s.contas) { s.contas = window.PainelDados.semear().contas; s.semeadoEm = s.semeadoEm || hoje(); }
+    // dado de exemplo novo nasce com as datas de hoje; o estado salvo ainda vai andar n dias (deslocar, logo abaixo)
+    const atraso = diffDias(hoje(), s.semeadoEm), recuar = (o, campos) => campos.forEach(f => { if (o[f]) o[f] = addDias(o[f], -atraso); });
+    if (!s.contas) { s.contas = window.PainelDados.semear().contas; s.contas.forEach(c => recuar(c, ['vencimento', 'pagoEm'])); }
+    if (!s.funilV) { // quem abriu antes do funil ganha os contatos de exemplo, sem perder o que mexeu
+      const sem = window.PainelDados.semear();
+      sem.contatos.forEach(c => {
+        recuar(c, ['desde', 'etapaDesde', 'proxData']);
+        const v = s.contatos.find(x => x.id === c.id);
+        if (!v) { s.contatos.push(c); return; }
+        ['etapa', 'etapaDesde', 'canal', 'servico', 'valor', 'telefone', 'proxTexto', 'proxData'].forEach(k => { if (v[k] == null && c[k] != null) v[k] = c[k]; });
+        if (v.convertido) v.etapa = 'fechou'; else if (v.respondido && v.etapa === 'chegou') v.etapa = 'conversa';
+      });
+      s.funilV = 1;
+    }
     // o dia anda junto: o que era "hoje" quando ela mexeu continua sendo hoje
     const n = diffDias(hoje(), s.semeadoEm);
     if (n) { deslocar(s, n); s.semeadoEm = hoje(); }
@@ -154,6 +168,7 @@
     { id: 'hoje', rot: 'Hoje', ic: 'hoje' },
     { id: 'agenda', rot: 'Agenda', ic: 'agenda' },
     { id: 'clientes', rot: 'Clientes', ic: 'clientes' },
+    { id: 'funil', rot: 'Funil', ic: 'funil' },
     { id: 'casos', rot: 'Casos', ic: 'casos' },
     { id: 'intimacoes', rot: 'Intimações', ic: 'intimacoes' },
     { id: 'tarefas', rot: 'Tarefas', ic: 'tarefas' },
@@ -164,18 +179,19 @@
     if (id === 'intimacoes') { const n = intimacoesNovas().length; return n ? `<span class="contador contador--alerta">${n}</span>` : ''; }
     if (id === 'honorarios') { const n = parcelasVencidas().length + contasVencidas().length; return n ? `<span class="contador contador--alerta">${n}</span>` : ''; }
     if (id === 'tarefas') { const n = tarefasDoDia().length; return n ? `<span class="contador">${n}</span>` : ''; }
-    if (id === 'clientes') { const n = contatosEsperando().length; return n ? `<span class="contador">${n}</span>` : ''; }
+    if (id === 'clientes') return '';
+    if (id === 'funil') { const n = retornosDevidos().length; return n ? `<span class="contador contador--alerta">${n}</span>` : ''; }
     const m = MODS.find(x => x.id === id);
     if (m && m.contador) { const n = m.contador(); return n ? `<span class="contador">${n}</span>` : ''; }
     return '';
   }
-  const MAIS = ['intimacoes', 'tarefas', 'honorarios'].concat(MODS.map(m => m.id));
+  const MAIS = ['funil', 'intimacoes', 'tarefas', 'honorarios'].concat(MODS.map(m => m.id));
   function renderNav() {
     const at = telaAtual();
     $('#nav').innerHTML = TELAS.map(t => `<a href="#${t.id}" ${t.id === at ? 'aria-current="page"' : ''}>${ic(t.ic)}<span>${t.rot}</span>${contador(t.id)}</a>`).join('');
     const movel = ['hoje', 'agenda', 'casos', 'clientes'].map(id => TELAS.find(t => t.id === id));
     const naMais = MAIS.includes(at);
-    const contMais = intimacoesNovas().length + parcelasVencidas().length + contasVencidas().length;
+    const contMais = intimacoesNovas().length + parcelasVencidas().length + contasVencidas().length + retornosDevidos().length;
     $('#barra-movel').innerHTML = movel.map(t => `<a href="#${t.id}" ${t.id === at ? 'aria-current="page"' : ''}>${ic(t.ic)}<span>${t.rot}</span>${contador(t.id)}</a>`).join('') +
       `<button type="button" data-acao="mais" ${naMais ? 'aria-current="page"' : ''}>${ic('mais')}<span>Mais</span>${contMais ? `<span class="contador contador--alerta">${contMais}</span>` : ''}</button>`;
     const u = S.ultimaConferencia;
@@ -247,7 +263,8 @@
           ${painel('Intimações novas', novas.length, intHtml, `<button class="painel__link btn--texto" style="background:none;border:0;padding:0" data-acao="conferir-djen">Conferir agora</button>`)}
           ${painel('Honorários', parc.length, honHtml, `<a class="painel__link" href="#honorarios">Mês</a>`)}
           ${contasHoje.length ? painel('Contas a pagar', contasHoje.length, `<ul class="lista">${contasHoje.map(c => { const atras = c.vencimento < H; return `<li class="item"><div class="item__linha"><span class="item__titulo">${atras ? '<span class="ponto"></span>' : ''}${esc(c.descricao)}</span><span class="item__meta ${atras ? 'alerta' : ''}">${atras ? 'venceu ' + relativo(c.vencimento) : c.vencimento === H ? 'vence hoje' : 'vence ' + relativo(c.vencimento)}</span></div><p class="item__texto">${esc(c.categoria)} · <span class="num">${brl(c.valor)}</span></p><div class="item__acoes"><button class="btn btn--peq btn--escuro" data-acao="pagar-conta" data-id="${c.id}">Paguei</button></div></li>`; }).join('')}</ul>`, `<a class="painel__link" href="#honorarios">Mês</a>`) : ''}
-          ${painel('Esperando sua resposta', esp.length, espHtml)}
+          ${painel('Esperando sua resposta', esp.length, espHtml, `<a class="painel__link" href="#funil">Funil</a>`)}
+          ${(() => { const rs = retornosDevidos().filter(c => !esp.includes(c)); return rs.length ? painel('Retornos do funil', rs.length, `<ul class="lista">${rs.map(c => { const atras = c.proxData < H; return `<li class="item"><div class="item__linha"><span class="item__titulo">${atras ? '<span class="ponto"></span>' : ''}${esc(c.nome)}</span><span class="item__meta ${atras ? 'alerta' : ''}">${c.proxData === H ? 'hoje' : relativo(c.proxData)}</span></div><p class="item__texto">${esc(c.proxTexto)} · ${esc(nomeEtapa(etapaDe(c)).toLowerCase())}${c.valor ? ` · <span class="num">${brl(c.valor)}</span>` : ''}</p><div class="item__acoes"><button class="btn btn--peq btn--escuro" data-acao="abrir-lead" data-id="${c.id}">Abrir</button><button class="btn btn--peq btn--texto" data-acao="retorno-feito" data-id="${c.id}">Feito</button></div></li>`; }).join('')}</ul>`, `<a class="painel__link" href="#funil">Funil</a>`) : ''; })()}
           ${painel('Esteira', est.length, estHtml)}
           ${painel('Tarefas de hoje', tar.length, tarHtml, `<a class="painel__link" href="#tarefas">Todas</a>`)}
           ${MODS.map(m => m.hoje ? m.hoje() : '').join('')}
@@ -396,6 +413,119 @@
       if (sv.testamento && !S.casos.some(x => x.clienteId === k.clienteId && x.servico === 'Testamento')) msg += ' E a conversa sobre testamento já aparece em Hoje.';
     } else delete k.concluidoEm;
     marcarGuia('mover'); salvar(); render(); aviso(msg, voltar(f));
+  }
+
+  /* ================= FUNIL (quem chegou até virar cliente) ================= */
+  const ETAPAS_F = [['chegou', 'Chegou'], ['conversa', 'Em conversa'], ['consulta', 'Consulta marcada'], ['proposta', 'Proposta enviada'], ['fechou', 'Fechou']];
+  const MOTIVOS = ['Achou caro', 'Parou de responder', 'Foi com outro escritório', 'Não era o momento', 'Não era caso pra mim', 'Outro'];
+  const CANAIS_F = ['Instagram', 'WhatsApp', 'Indicação', 'Google', 'Site', 'Conecta Mulher', 'Outro'];
+  const etapaDe = c => c.etapa || (c.convertido ? 'fechou' : c.respondido ? 'conversa' : 'chegou');
+  const nomeEtapa = k => k === 'perdido' ? 'Não fechou' : (ETAPAS_F.find(e => e[0] === k) || [, k])[1];
+  const leadsAbertos = () => S.contatos.filter(c => !['fechou', 'perdido'].includes(etapaDe(c)));
+  const retornosDevidos = () => leadsAbertos().filter(c => c.proxData && c.proxData <= hoje());
+  function telaFunil() {
+    const H = hoje(), abertos = leadsAbertos(), d90 = addDias(H, -90);
+    const emProposta = S.contatos.filter(c => etapaDe(c) === 'proposta').reduce((t, c) => t + Number(c.valor || 0), 0);
+    const quando = c => c.etapaDesde || c.desde;
+    const fech = S.contatos.filter(c => etapaDe(c) === 'fechou' && quando(c) >= d90).length, perd = S.contatos.filter(c => etapaDe(c) === 'perdido' && quando(c) >= d90).length;
+    const taxa = fech + perd ? Math.round(fech / (fech + perd) * 100) : null;
+    const ret = retornosDevidos().length;
+    const cols = ETAPAS_F.map(([k, rot]) => {
+      let l = S.contatos.filter(c => etapaDe(c) === k).sort((a, b) => (a.proxData || '9').localeCompare(b.proxData || '9'));
+      if (k === 'fechou') l = l.sort((a, b) => quando(b).localeCompare(quando(a))).slice(0, 5);
+      return `<section class="coluna" data-etapa-f="${k}"><div class="coluna__cab"><h2>${rot}</h2><span>${S.contatos.filter(c => etapaDe(c) === k).length}</span></div>
+        <div class="coluna__lista">${l.map(cartaoLead).join('') || '<p class="vazio" style="padding:4px 6px">Arraste alguém pra cá.</p>'}</div></section>`;
+    }).join('');
+    const perdidos = S.contatos.filter(c => etapaDe(c) === 'perdido').sort((a, b) => quando(b).localeCompare(quando(a)));
+    const canais = {}; S.contatos.filter(c => c.desde >= d90).forEach(c => { canais[c.canal] = canais[c.canal] || [0, 0]; canais[c.canal][0]++; if (etapaDe(c) === 'fechou') canais[c.canal][1]++; });
+    const partes = [`<b>${plural(abertos.length, 'pessoa', 'pessoas')} em andamento</b>`];
+    if (emProposta) partes.push(`<b>${brl(emProposta)}</b> em propostas`);
+    if (ret) partes.push(`<span class="alerta">${plural(ret, 'retorno pendente', 'retornos pendentes')}</span>`);
+    return `<header class="cab"><div class="cab__texto"><h1 class="titulo">Funil</h1><p class="resumo">${partes.join(', ')}. ${taxa != null ? `Nos últimos 90 dias, ${taxa}% de quem chegou ao fim fechou.` : ''}</p></div>
+      <div class="cab__acoes"><button class="btn btn--principal" data-acao="novo-lead">${ic('mais2')}Contato</button></div></header>
+      <div class="quadro">${cols}</div>
+      <div class="funil-pe">
+        ${painel('Não fecharam', perdidos.length, perdidos.length ? `<ul class="lista">${perdidos.slice(0, 6).map(c => `<li class="item" data-acao="abrir-lead" data-id="${c.id}" style="cursor:pointer"><div class="item__linha"><span class="item__titulo">${esc(c.nome)}</span><span class="item__meta">${relativo(quando(c))}</span></div><p class="item__texto">${esc(c.motivo || 'sem motivo anotado')} · ${esc(c.servico || c.assunto)}</p></li>`).join('')}</ul>` : '<p class="vazio">Ninguém por aqui. Quando alguém não fechar, anote o motivo: é o que mais ensina.</p>')}
+        ${painel('Por onde chegam', '', `<div class="fin-cats">${Object.entries(canais).sort((x, y) => y[1][0] - x[1][0]).map(([n, [t, f]]) => `<div><span>${esc(n)}</span><b class="num">${t} · ${f} ${f === 1 ? 'fechou' : 'fecharam'}</b><i style="--w:${t / Math.max(...Object.values(canais).map(v => v[0])) * 100}%"></i></div>`).join('') || '<p class="vazio" style="padding:0">Sem contato nos últimos 90 dias.</p>'}</div>`, '<span class="painel__link" style="color:var(--tinta-3)">últimos 90 dias</span>')}
+      </div>
+      <p class="dica">${ic('info')}Arraste o cartão quando a conversa andar. Quem passa pra "Fechou" vira cliente, com a ficha da família.</p>`;
+  }
+  function cartaoLead(c) {
+    const H = hoje(), k = etapaDe(c), dias = diffDias(H, c.etapaDesde || c.desde), atras = c.proxData && c.proxData < H && k !== 'fechou';
+    const i = ETAPAS_F.findIndex(e => e[0] === k);
+    return `<article class="caso lead" draggable="true" data-lead="${c.id}" tabindex="0" aria-label="${esc(c.nome)}, ${nomeEtapa(k)}">
+      <span class="caso__familia">${esc(c.nome)}</span><span class="caso__servico">${esc(c.servico || c.assunto)}</span>
+      ${c.proxTexto && k !== 'fechou' ? `<span class="lead__prox${atras ? ' alerta' : c.proxData === H ? ' hoje' : ''}">${ic('relogio')}<span>${esc(c.proxTexto)} · ${c.proxData === H ? 'hoje' : relativo(c.proxData)}</span></span>` : ''}
+      <div class="caso__pe"><span>${esc(c.canal)} · ${k === 'fechou' ? `fechou ${relativo(c.etapaDesde || c.desde)}` : dias > 0 ? `${dias} ${dias === 1 ? 'dia' : 'dias'} aqui` : 'hoje'}</span>${c.valor ? `<span class="num">${brl(c.valor)}</span>` : ''}</div>
+      ${i >= 0 && i < ETAPAS_F.length - 1 ? `<button class="icone-btn caso__avancar" data-acao="avancar-lead" data-id="${c.id}" aria-label="Mover pra ${ETAPAS_F[i + 1][1]}" title="Mover pra ${ETAPAS_F[i + 1][1]}">${ic('seta')}</button>` : ''}</article>`;
+  }
+  function moverLead(c, etapa) {
+    if (!c || etapaDe(c) === etapa) return;
+    if (etapa === 'fechou' && !c.clienteId) { virarCliente(c); return; }
+    const f = foto(), H = hoje();
+    c.etapa = etapa; c.etapaDesde = H; if (etapa !== 'chegou') c.respondido = true;
+    if (etapa === 'consulta' && !c.proxData) { c.proxTexto = 'Consulta'; c.proxData = addDias(H, 3); }
+    if (etapa === 'proposta') { c.proxTexto = 'Retornar sobre a proposta'; c.proxData = addDias(H, 3); }
+    marcarGuia('funil'); salvar(); render();
+    aviso(`${c.nome}: ${nomeEtapa(etapa)}.${c.proxData ? ` Próximo passo ${c.proxData === H ? 'hoje' : relativo(c.proxData)}.` : ''}`, voltar(f));
+  }
+  function virarCliente(ct) {
+    abrirFormFamilia(null, { nome: ct.nome, telefone: ct.telefone || '', origem: ORIGENS.includes(ct.canal) ? ct.canal : 'Outro', notas: [ct.assunto, ct.notas].filter(Boolean).join('\n') }, fam => {
+      Object.assign(ct, { respondido: true, convertido: true, etapa: 'fechou', etapaDesde: hoje(), clienteId: fam.id }); delete ct.proxData; delete ct.proxTexto; marcarGuia('funil');
+    });
+  }
+  function abrirLead(c) {
+    const novo = !c, x = c || { nome: '', telefone: '', canal: 'Instagram', servico: 'Pacto antenupcial', valor: '', assunto: '', proxTexto: 'Responder', proxData: hoje(), notas: '' };
+    const k = novo ? 'chegou' : etapaDe(x);
+    abrirFolha(novo ? 'Novo contato' : x.nome, `<form class="form" id="f-lead" autocomplete="off">
+      ${novo ? '' : `<div class="lead-etapas">${ETAPAS_F.concat([['perdido', 'Não fechou']]).map(([e, r]) => `<span class="${e === k ? 'ativa' : ''}">${r}</span>`).join('')}</div>`}
+      <div class="grade-campos">
+        <label class="campo"><span>Nome</span><input name="nome" value="${esc(x.nome)}" required></label>
+        <label class="campo"><span>Telefone</span><input name="telefone" value="${esc(x.telefone || '')}" inputmode="tel" placeholder="(18) 00000-0000"></label>
+        <label class="campo"><span>Chegou por</span><select name="canal">${opcoes(CANAIS_F, x.canal)}</select></label>
+        <label class="campo"><span>Interesse</span><select name="servico">${opcoes(Object.keys(SERV), x.servico)}</select></label>
+        <label class="campo"><span>Valor previsto (R$)</span><input type="number" name="valor" min="0" step="50" value="${x.valor || ''}" placeholder="opcional"></label>
+        <label class="campo"><span>Etapa</span><select name="etapa">${ETAPAS_F.concat([['perdido', 'Não fechou']]).map(([e, r]) => `<option value="${e}" ${e === k ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+        <label class="campo largo"><span>O que a pessoa contou</span><textarea name="assunto" placeholder="Com as palavras dela, do jeito que chegou">${esc(x.assunto || '')}</textarea></label>
+        <label class="campo"><span>Próximo passo</span><input name="proxTexto" value="${esc(x.proxTexto || '')}" placeholder="Responder, mandar proposta, ligar…"></label>
+        <label class="campo"><span>Quando</span><input type="date" name="proxData" value="${x.proxData || ''}"></label>
+        <label class="campo largo" id="campo-motivo" ${k === 'perdido' ? '' : 'hidden'}><span>Por que não fechou</span><select name="motivo">${opcoes(MOTIVOS, x.motivo)}</select></label>
+        <label class="campo largo"><span>Anotações</span><textarea name="notas" rows="2">${esc(x.notas || '')}</textarea></label>
+      </div>
+      <p class="nota-form"><b>No sistema de verdade</b>, quem chama no WhatsApp ou no direct entra aqui sozinho, com a mensagem e a origem. A assistente do WhatsApp já deixa o primeiro passo marcado.</p>
+      <div class="form__acoes">${novo ? '' : '<button type="button" class="btn btn--texto btn--perigo" id="lead-apagar">Apagar</button>'}<div>
+        ${!novo && !x.clienteId ? `<a class="btn" href="${linkWhats(`Oi, ${primeiro(x.nome)}! Aqui é a Izadora Tannus.`)}" target="_blank" rel="noopener">${ic('whats')}WhatsApp</a><button type="button" class="btn" id="lead-fechou">${ic('check')}Fechou</button>` : ''}
+        ${x.clienteId ? `<button type="button" class="btn" data-acao="abrir-ficha" data-id="${x.clienteId}">Ficha da família</button>` : ''}
+        <button class="btn btn--principal" type="submit">${novo ? 'Cadastrar' : 'Salvar'}</button></div></div></form>`, corpo => {
+      const etp = $('[name=etapa]', corpo), mot = $('#campo-motivo', corpo);
+      etp.addEventListener('change', () => { mot.hidden = etp.value !== 'perdido'; });
+      $('#f-lead', corpo).addEventListener('submit', e => {
+        e.preventDefault(); const d = dadosForm(e.target), f = foto(), H = hoje();
+        const dados = { nome: d.nome.trim(), telefone: d.telefone, canal: d.canal, servico: d.servico, valor: Number(d.valor) || 0, assunto: d.assunto, proxTexto: d.proxTexto, proxData: d.proxData, notas: d.notas, motivo: d.etapa === 'perdido' ? d.motivo : undefined };
+        if (novo) { S.contatos.push(Object.assign({ id: novoId('c'), desde: H, etapa: d.etapa, etapaDesde: H, respondido: d.etapa !== 'chegou' }, dados)); salvar(); fecharFolha(); location.hash = '#funil'; render(); aviso(`${dados.nome} entrou no funil.`, voltar(f)); return; }
+        const mudou = d.etapa !== etapaDe(c);
+        Object.assign(c, dados);
+        if (mudou && d.etapa === 'fechou' && !c.clienteId) { fecharFolha(); virarCliente(c); return; }
+        if (mudou) { c.etapa = d.etapa; c.etapaDesde = H; if (d.etapa !== 'chegou') c.respondido = true; }
+        salvar(); fecharFolha(); render(); aviso('Contato atualizado.', voltar(f));
+      });
+      const ap = $('#lead-apagar', corpo); if (ap) ap.addEventListener('click', () => { const f = foto(); S.contatos = S.contatos.filter(y => y !== c); salvar(); fecharFolha(); render(); aviso('Contato apagado.', voltar(f)); });
+      const fe = $('#lead-fechou', corpo); if (fe) fe.addEventListener('click', () => { fecharFolha(); virarCliente(c); });
+    });
+  }
+  function montarFunil() {
+    let arrastando = null;
+    $$('.lead').forEach(el => {
+      el.addEventListener('dragstart', e => { arrastando = el.dataset.lead; el.classList.add('arrastando'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', arrastando); });
+      el.addEventListener('dragend', () => { el.classList.remove('arrastando'); $$('.coluna').forEach(c => c.classList.remove('sobre')); });
+      el.addEventListener('click', e => { if (e.target.closest('[data-acao]')) return; abrirLead(S.contatos.find(x => x.id === el.dataset.lead)); });
+      el.addEventListener('keydown', e => { if (e.key === 'Enter') abrirLead(S.contatos.find(x => x.id === el.dataset.lead)); });
+    });
+    $$('[data-etapa-f]').forEach(col => {
+      col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('sobre'); });
+      col.addEventListener('dragleave', e => { if (!col.contains(e.relatedTarget)) col.classList.remove('sobre'); });
+      col.addEventListener('drop', e => { e.preventDefault(); col.classList.remove('sobre'); const id = e.dataTransfer.getData('text/plain') || arrastando; moverLead(S.contatos.find(x => x.id === id), col.dataset.etapaF); });
+    });
   }
 
   /* ================= INTIMAÇÕES ================= */
@@ -779,7 +909,8 @@
     { k: 'prazo', t: 'Transforme uma intimação em prazo', h: '#intimacoes' },
     { k: 'baixa', t: 'Dê baixa numa parcela', h: '#honorarios' },
     { k: 'mover', t: 'Leve um caso pra próxima etapa', h: '#casos' },
-    { k: 'familia', t: 'Cadastre uma família nova', h: '#clientes' }
+    { k: 'familia', t: 'Cadastre uma família nova', h: '#clientes' },
+    { k: 'funil', t: 'Leve alguém pra próxima etapa do funil', h: '#funil' }
   ].concat(...MODS.map(m => m.passos || []));
   let guiaMovelAberto = false;
   function renderGuia() {
@@ -803,7 +934,7 @@
   }
 
   /* ================= RENDER ================= */
-  const VIEWS = { hoje: telaHoje, agenda: telaAgenda, clientes: telaClientes, casos: telaCasos, intimacoes: telaIntimacoes, tarefas: telaTarefas, honorarios: telaHonorarios };
+  const VIEWS = { hoje: telaHoje, agenda: telaAgenda, clientes: telaClientes, funil: telaFunil, casos: telaCasos, intimacoes: telaIntimacoes, tarefas: telaTarefas, honorarios: telaHonorarios };
   MODS.forEach(m => { VIEWS[m.id] = () => m.tela(); });
   let ultimaTela = null;
   function render() {
@@ -831,6 +962,7 @@
       });
     }
     if (t === 'casos') montarArraste();
+    if (t === 'funil') montarFunil();
     const mod = MODS.find(m => m.id === t);
     if (mod && mod.montar) mod.montar($('#tela'));
     if (t === 'agenda') {
@@ -869,11 +1001,12 @@
     'nao-ler': el => { S.intimacoes.find(i => i.id === el.dataset.id).lida = false; salvar(); render(); },
     'baixa': el => darBaixa(el.dataset.id),
     'desfazer-baixa': el => { const p = S.parcelas.find(x => x.id === el.dataset.id); delete p.pagoEm; salvar(); render(); aviso('Baixa desfeita.'); },
-    'respondi': el => { const f = foto(), c = S.contatos.find(x => x.id === el.dataset.id); c.respondido = true; salvar(); render(); aviso(`${c.nome} saiu da lista de espera.`, voltar(f)); },
-    'virar-cliente': el => {
-      const ct = S.contatos.find(x => x.id === el.dataset.id);
-      abrirFormFamilia(null, { nome: ct.nome, origem: ORIGENS.includes(ct.canal) ? ct.canal : 'Outro', notas: ct.assunto }, () => { ct.respondido = true; ct.convertido = true; });
-    },
+    'respondi': el => { const f = foto(), c = S.contatos.find(x => x.id === el.dataset.id); c.respondido = true; if (etapaDe(c) === 'chegou') { c.etapa = 'conversa'; c.etapaDesde = hoje(); c.proxTexto = 'Ver se a pessoa respondeu'; c.proxData = addDias(hoje(), 2); } salvar(); render(); aviso(`${c.nome} foi pra Em conversa, no funil.`, voltar(f)); },
+    'virar-cliente': el => virarCliente(S.contatos.find(x => x.id === el.dataset.id)),
+    'novo-lead': () => abrirLead(null),
+    'abrir-lead': el => abrirLead(S.contatos.find(x => x.id === el.dataset.id)),
+    'avancar-lead': el => { const c = S.contatos.find(x => x.id === el.dataset.id), i = ETAPAS_F.findIndex(e => e[0] === etapaDe(c)); if (i >= 0 && i < ETAPAS_F.length - 1) moverLead(c, ETAPAS_F[i + 1][0]); },
+    'retorno-feito': el => { const c = S.contatos.find(x => x.id === el.dataset.id), f = foto(); delete c.proxData; delete c.proxTexto; c.respondido = true; salvar(); render(); aviso(`Feito. Abra ${primeiro(c.nome)} no funil pra marcar o próximo passo.`, voltar(f)); },
     'agendar-esteira': el => {
       const e = esteira().find(x => x.key === el.dataset.key); if (!e) return;
       abrirEvento(null, { titulo: e.tipo === 'revisao' ? 'Revisão de 1 ano' : 'Conversa sobre testamento', tipo: 'reuniao', clienteId: e.cli.id, data: proxUtil(hoje()), local: 'Escritório' }, () => { S.esteiraFeita[e.key] = true; });

@@ -114,14 +114,23 @@
     contas.push({ id: 'ct' + (++nc), descricao: 'Custas do cartório · escritura', categoria: 'Custas de cliente (reembolsar)', valor: 386, vencimento: D(-3), pagoEm: D(-3), obs: 'Reembolsar pela família Gil e Arantes' });
     contas.push({ id: 'ct' + (++nc), descricao: 'Certificado digital (renovação)', categoria: 'OAB e certificado', valor: 230, vencimento: D(20) });
 
+    // o funil: quem chegou até virar cliente (ou não). Fernanda e Beatriz fecharam e já são clientes (f7, f8)
     const contatos = [
-      { id: 'c1', nome: 'Tatiane Rocha', canal: 'WhatsApp', assunto: 'Já casou sem pacto e quer saber se ainda dá pra fazer', desde: D(-1), respondido: false },
-      { id: 'c2', nome: 'Aline Ribeiro', canal: 'Instagram', assunto: 'Mora junto há seis anos, pergunta sobre união estável', desde: D(-2), respondido: false },
-      { id: 'c3', nome: 'Sueli Martins', canal: 'Indicação', assunto: 'Inventário do pai, três irmãos. Indicada pela Camila', desde: D(-4), respondido: false }
+      { id: 'c1', nome: 'Tatiane Rocha', canal: 'WhatsApp', assunto: 'Já casou sem pacto e quer saber se ainda dá pra fazer', servico: 'Acordo pós-nupcial', desde: D(-1), etapa: 'chegou', etapaDesde: D(-1), respondido: false, proxTexto: 'Responder', proxData: H, telefone: '(18) 90000-0201' },
+      { id: 'c2', nome: 'Aline Ribeiro', canal: 'Instagram', assunto: 'Mora junto há seis anos, pergunta sobre união estável', servico: 'União estável', desde: D(-2), etapa: 'chegou', etapaDesde: D(-2), respondido: false, proxTexto: 'Responder', proxData: D(-1) },
+      { id: 'c3', nome: 'Sueli Martins', canal: 'Indicação', assunto: 'Inventário do pai, três irmãos. Indicada pela Camila', servico: 'Inventário', desde: D(-4), etapa: 'chegou', etapaDesde: D(-4), respondido: false, proxTexto: 'Ligar', proxData: H, valor: 9000 },
+      { id: 'c4', nome: 'Larissa Pimentel', canal: 'Instagram', assunto: 'Vai casar em maio. Viu o reel da conversa travada e quer entender o pacto', servico: 'Pacto antenupcial', desde: D(-6), etapa: 'conversa', etapaDesde: D(-5), respondido: true, proxTexto: 'Mandar como funciona o diagnóstico', proxData: H, valor: 4930 },
+      { id: 'c5', nome: 'Vânia e Roberto Assis', canal: 'Indicação', assunto: 'Testamento dos dois. Cada um tem filhos do primeiro casamento', servico: 'Testamento', desde: D(-10), etapa: 'consulta', etapaDesde: D(-4), respondido: true, proxTexto: 'Consulta no escritório', proxData: D(2), valor: 6000 },
+      { id: 'c6', nome: 'Marina Couto', canal: 'Google', assunto: 'Contrato de união estável, quer resolver antes de comprar o apartamento', servico: 'União estável', desde: D(-14), etapa: 'proposta', etapaDesde: D(-5), respondido: true, proxTexto: 'Retornar sobre a proposta', proxData: D(-1), valor: 3600 },
+      { id: 'c7', nome: 'Eduardo Fontes', canal: 'WhatsApp', assunto: 'Acordo pós-nupcial: abriu empresa depois de casar', servico: 'Acordo pós-nupcial', desde: D(-9), etapa: 'proposta', etapaDesde: D(-3), respondido: true, proxTexto: 'Ligar pra tirar a dúvida do regime', proxData: D(3), valor: 5500 },
+      { id: 'c8', nome: 'Paula Reis', canal: 'Instagram', assunto: 'Pacto antenupcial', servico: 'Pacto antenupcial', desde: D(-40), etapa: 'perdido', etapaDesde: D(-25), respondido: true, motivo: 'Achou caro', valor: 4930 },
+      { id: 'c9', nome: 'Gustavo Lemos', canal: 'Google', assunto: 'Divórcio litigioso, com disputa de guarda', servico: 'Divórcio consensual', desde: D(-33), etapa: 'perdido', etapaDesde: D(-32), respondido: true, motivo: 'Não era caso pra mim', notas: 'Indicado ao parceiro de litígio.' },
+      { id: 'c10', nome: 'Fernanda Gil', canal: 'Indicação', assunto: 'Pacto antes do casamento com o Lucas', servico: 'Pacto antenupcial', desde: D(-100), etapa: 'fechou', etapaDesde: D(-90), respondido: true, convertido: true, clienteId: 'f7', valor: 4500 },
+      { id: 'c11', nome: 'Beatriz Nogueira', canal: 'Instagram', assunto: 'Segunda união, mora com o Henrique há quatro anos sem nada no papel', servico: 'Diagnóstico Família e Patrimônio', desde: D(-8), etapa: 'fechou', etapaDesde: D(-3), respondido: true, convertido: true, clienteId: 'f8', valor: 500 }
     ];
 
     return {
-      versao: 1, semeadoEm: H, mexeu: false, guia: {}, guiaFechado: false,
+      versao: 1, funilV: 1, semeadoEm: H, mexeu: false, guia: {}, guiaFechado: false,
       ultimaConferencia: { data: H, hora: '07:02' }, djenNovaEntregue: false,
       clientes, casos, eventos, intimacoes, intimacaoNova, parcelas, contas, tarefas, contatos,
       esteiraFeita: {}
