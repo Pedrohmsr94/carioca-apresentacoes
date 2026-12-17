@@ -7,7 +7,7 @@
   'use strict';
   const C = window.Calc;
   const CHAVE = 'painel-dri-v1';
-  const VERSAO = 5;
+  const VERSAO = 6;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -199,32 +199,6 @@
     </div>`;
   }
 
-  /* O Muse, como CFO da Dri: amostra da conversa com os números do painel.
-     Na versão no ar ele fala com o painel por um servidor MCP (ver ../PLANO.md, seção 8). */
-  function museHTML(casa, neg, sal) {
-    const exemplo = { sabor: 'puro', tam: 500, qtd: 2 };
-    const preco = C.precoLista(exemplo.sabor, exemplo.tam) * exemplo.qtd;
-    const deixa = preco - C.custoPote(S, exemplo.sabor, exemplo.tam) * exemplo.qtd;
-    const almoco = 50;
-    const sobra = casa.pode - almoco;
-    const porDia = Math.max(0, sobra) / casa.restantes;
-    const resposta2 = sobra >= 0
-      ? `Pode. Do limite da casa ainda tem <b>${brl0(casa.pode)}</b>. Com o almoço, ficam <b>${brl0(sobra)}</b>: ${brl0(porDia)} por dia até o fim do mês.${casa.diff - almoco >= 0 ? ' Você continua abaixo do ritmo.' : ' Vai ficar um pouco acima do ritmo; segura nos próximos dias.'}`
-      : `Hoje eu seguraria. O dia a dia da casa já ${casa.pode <= 0 ? 'passou do limite' : `só tem ${brl0(casa.pode)}`}. Que tal um café em vez do almoço?`;
-    return `<section class="muse" aria-label="Amostra: o Muse no WhatsApp">
-      <div class="muse__cab"><span class="muse__av">${ic('brilho')}</span><div><b>Muse, no seu WhatsApp</b><span>Você manda áudio, ele anota no painel e responde com os seus números</span></div></div>
-      <div class="conversa">
-        <div class="bolha bolha--dri"><span class="bolha__audio">${ic('play').replace('<svg', '<svg width="14" height="14"')} <i></i> 0:06</span>vendi dois potes de alho puro pra Rose, ela já pagou no pix</div>
-        <div class="bolha bolha--muse">Anotei: <b>2 Alho puro 500 g</b> pra Rose, ${brl(preco)}, recebido. Deixou <b>${brl(deixa)}</b>. Em ${esc(mesLongo(C.ym(HOJE)))} já são <b>${neg.potes + exemplo.qtd} potes</b>.<br><span class="bolha__feito">${ic('ok')}anotado no painel</span></div>
-        <div class="bolha bolha--dri">posso almoçar com as meninas hoje? uns 50</div>
-        <div class="bolha bolha--muse">${resposta2}</div>
-        <div class="bolha bolha--dri">e o meu salário, quanto dá?</div>
-        <div class="bolha bolha--muse">${sal.sug > 0 ? `A Alho e Afeto pode te pagar <b>${brl0(sal.sug)}</b> agora. O pote tem ${brl0(sal.caixa)}, e ${brl0(sal.reserva)} ficam pro próximo saco de alho. Quer que eu passe pra casa?` : `Por enquanto nada: o pote da Alho e Afeto precisa segurar ${brl0(sal.reserva)} pro próximo saco. Mais umas vendas e libera.`}</div>
-      </div>
-      <p class="muse__pe">Amostra feita com os números de exemplo deste painel. O Muse confirma antes de anotar, e tudo que ele anota dá pra desfazer aqui.</p>
-    </section>`;
-  }
-
   TELAS.inicio = () => {
     const ym = C.ym(HOJE);
     const casa = C.casa(S, ym, HOJE), neg = C.negocio(S, ym, HOJE), sal = C.salario(S, HOJE);
@@ -251,7 +225,6 @@
           <div>${linhaContas}${linhaProx}${linhaReceber}${linhaDividas}</div>
           <section class="cartao"><div class="cartao__cab"><span class="rotulo">A casa em ${esc(mesLongo(ym))}</span><a href="#casa">Ver ${ic('seta')}</a></div>${tresCasa(casa)}</section>
         </div>
-        <div class="col-inteira">${museHTML(casa, neg, sal)}</div>
       </div>
       <p class="assinatura">com carinho, Dri</p>`;
   };

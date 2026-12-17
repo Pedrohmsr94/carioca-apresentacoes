@@ -90,9 +90,9 @@ window.gerarExemplo = function gerarExemplo(hoje) {
   ];
 
   const S = {
-    versao: 5,
+    versao: 6,
     criadoEm: iso(A, M, D),
-    saldoInicial: { negocio: 180, casa: 90, desde: iso(pa, pm, 1) },
+    saldoInicial: { negocio: 380, casa: 90, desde: iso(pa, pm, 1) },
     custo: { sacoPreco: 70, sacoKg: 10, potesPorSaco: 16, pote500: 2.10, pote250: 1.50, rotulo: 0.45, outros: 0.20 },
     ajustes: {
       limiteCasa: 850,

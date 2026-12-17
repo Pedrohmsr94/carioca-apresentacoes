@@ -414,28 +414,10 @@ body.rolou .topo { box-shadow: 0 1px 0 var(--linha); }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
-/* o Muse, CFO da Dri (amostra) */
-.muse { background: var(--folha); border: 1px solid var(--linha); border-radius: var(--raio); padding: 18px; box-shadow: var(--sombra); }
-.muse__cab { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-.muse__av { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: conic-gradient(from 200deg, #2B76B5, #A94FA6, #D2761A, #557A1F, #2B76B5); color: #fff; }
-.muse__av svg { width: 20px; height: 20px; }
-.muse__cab b { display: block; font-size: 16px; }
-.muse__cab span { display: block; font-size: 13.5px; color: var(--tinta-2); }
-.conversa { display: grid; gap: 8px; }
-.bolha { max-width: 86%; padding: 10px 13px; border-radius: 18px; font-size: 15.5px; line-height: 1.4; }
-.bolha b { font-weight: 700; }
-.bolha--dri { justify-self: end; background: var(--mata); color: var(--creme); border-bottom-right-radius: 6px; }
-.bolha--muse { justify-self: start; background: var(--papel-2); color: var(--tinta); border-bottom-left-radius: 6px; }
-.bolha__audio { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--creme-2); margin-bottom: 4px; }
-.bolha__audio i { display: inline-block; width: 74px; height: 14px; background: repeating-linear-gradient(90deg, rgba(243,233,215,.7) 0 2px, transparent 2px 5px); -webkit-mask: linear-gradient(90deg, #000 0 100%); mask: radial-gradient(ellipse 50% 100% at 50% 50%, #000 60%, rgba(0,0,0,.5)); border-radius: 2px; }
-.bolha__feito { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 12.5px; font-weight: 600; color: var(--bom); }
-.bolha__feito svg { width: 14px; height: 14px; }
-.muse__pe { margin: 12px 0 0; font-size: 13px; color: var(--tinta-3); }
-
 /* ─── microdetalhes ─────────────────────────────────────── */
 .tela.entra { animation: tela-entra .42s var(--sai); }
 @keyframes tela-entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.cartao, .heroi, .resumo-linha, .muse { transition: transform .18s var(--sai); }
+.cartao, .heroi, .resumo-linha { transition: transform .18s var(--sai); }
 .resumo-linha:active, .cartao--link:active { transform: scale(.985); }
 .btn { transition: transform .15s var(--sai), background .2s; }
 .btn:active:not(:disabled) { transform: scale(.96); }
@@ -492,7 +474,6 @@ body.rolou .topo { box-shadow: 0 1px 0 var(--linha); }
 .dia-grupo__cab { display: flex; justify-content: space-between; gap: 10px; padding: 6px 2px 6px; margin-bottom: 2px; border-bottom: 1px solid var(--linha-forte); font-size: 14px; color: var(--tinta-2); }
 .dia-grupo__cab span:first-child { font-weight: 700; color: var(--tinta); }
 .dia-grupo .lista > .item:first-child { padding-top: 10px; }
-.muse { max-width: 760px; }
 @media (min-width: 640px) { .destaques { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* casa: de onde entrou */
