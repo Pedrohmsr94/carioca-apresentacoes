@@ -84,8 +84,9 @@
     const metaSal = S.ajustes.metaSalario || 0;
     const potesProSalario = margemPote > 0 ? Math.ceil((fixasMes + metaSal) / margemPote) : null;
     const aReceber = S.vendas.filter(v => !v.recebido);
+    const saidasPagas = saidas.filter(l => l.status === 'pago');
     return {
-      vendas: vs, nVendas: vs.length, vendeu, potes, custoPotes, entrega, frete, outras, aindaVai, reposicao, lucro, salarios,
+      vendas: vs, nVendas: vs.length, saidasPagas, vendeu, potes, custoPotes, entrega, frete, outras, aindaVai, reposicao, lucro, salarios,
       dizimo: dz, ficou, margemPote, porProduto: Object.values(porProduto), porSabor: Object.values(porSabor).sort((a, b) => b.qtd - a.qtd),
       empate, potesProSalario, metaSal, aReceber, aReceberTotal: C.soma(aReceber, v => C.venda(S, v).total),
       ticket: vs.length ? vendeu / vs.length : 0,

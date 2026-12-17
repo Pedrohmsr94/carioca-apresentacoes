@@ -33,6 +33,9 @@ window.CATEGORIAS = {
     { id: 'embalagem', nome: 'Potes e tampas',    ic: '🫙', insumo: true },
     { id: 'rotulo',    nome: 'Rótulos',           ic: '🏷️', insumo: true },
     { id: 'tempero',   nome: 'Temperos',          ic: '🌿', insumo: true },
+    { id: 'grafica',   nome: 'Gráfica',           ic: '🖨️' },
+    { id: 'uber',      nome: 'Uber e transporte', ic: '🚗' },
+    { id: 'entrega',   nome: 'Entrega avulsa',    ic: '🛵' },
     { id: 'producao',  nome: 'Gás e luz da produção', ic: '🔥' },
     { id: 'divulga',   nome: 'Divulgação',        ic: '📣' },
     { id: 'outros-n',  nome: 'Outros do negócio', ic: '📦' },
@@ -87,7 +90,7 @@ window.gerarExemplo = function gerarExemplo(hoje) {
   ];
 
   const S = {
-    versao: 4,
+    versao: 5,
     criadoEm: iso(A, M, D),
     saldoInicial: { negocio: 180, casa: 90, desde: iso(pa, pm, 1) },
     custo: { sacoPreco: 70, sacoKg: 10, potesPorSaco: 16, pote500: 2.10, pote250: 1.50, rotulo: 0.45, outros: 0.20 },
@@ -155,6 +158,8 @@ window.gerarExemplo = function gerarExemplo(hoje) {
     ];
     for (const [d, cat, valor, desc] of compras) if (d <= ate && valor) S.lanc.push({ id: id('l'), tipo: 'saida', pote: 'negocio', cat, valor, data: iso(a, m, d), desc, status: 'pago' });
     if (8 <= ate) S.lanc.push({ id: id('l'), tipo: 'saida', pote: 'negocio', cat: 'divulga', valor: 25, data: iso(a, m, 8), desc: 'Impulsionar post', status: 'pago' });
+    for (const d of [2, 12, 22]) if (d <= ate) S.lanc.push({ id: id('l'), tipo: 'saida', pote: 'negocio', cat: 'uber', valor: entre(18, 26), data: iso(a, m, d), desc: 'Uber pro Ceasa', status: 'pago' });
+    if (passado) S.lanc.push({ id: id('l'), tipo: 'saida', pote: 'negocio', cat: 'grafica', valor: 60, data: iso(a, m, 9), desc: 'Cartõezinhos de agradecimento', status: 'pago' });
     S.lanc.push({ id: id('l'), tipo: 'saida', pote: 'negocio', cat: 'producao', valor: 40, data: iso(a, m, Math.min(25, diasMes)), venc: iso(a, m, Math.min(25, diasMes)), desc: 'Parte do gás e da luz da produção', status: passado ? 'pago' : 'previsto', recorrente: true });
 
     // salário da Dri: toda sexta, do negócio pra casa
@@ -166,7 +171,7 @@ window.gerarExemplo = function gerarExemplo(hoje) {
       ['fora', 0.08, 32, 68, ['Almoço com as meninas', 'Lanche na rua', 'Pizza de sábado']],
       ['comprinhas', 0.08, 15, 70, ['Lojinha', 'Presente', 'Coisinha de casa', 'Shopee']],
       ['farmacia', 0.06, 18, 75, ['Farmácia']],
-      ['transporte', 0.10, 9, 28, ['Uber', 'Ônibus', 'Uber pro Ceasa']],
+      ['transporte', 0.10, 9, 28, ['Uber', 'Ônibus', 'Van']],
       ['outros-c', 0.03, 10, 40, ['Outros']],
     ];
     for (let d = 1; d <= ate; d++) for (const [cat, p, lo, hi, descs] of diario) if (rnd() < p * (passado ? 1.25 : 0.85)) S.lanc.push({ id: id('l'), tipo: 'saida', pote: 'casa', cat, valor: entre(lo, hi), data: iso(a, m, d), desc: escolhe(descs), status: 'pago' });

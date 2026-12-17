@@ -7,7 +7,7 @@
   'use strict';
   const C = window.Calc;
   const CHAVE = 'painel-dri-v1';
-  const VERSAO = 4;
+  const VERSAO = 5;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -305,7 +305,7 @@
             <div><dt>Vendeu<small>${plural(n.potes, 'pote', 'potes')}${n.frete ? ` + ${brl(n.frete)} de entrega cobrada` : ''}</small></dt><dd class="num">${brl(n.vendeu)}</dd></div>
             <div class="menos"><dt>Custo dos potes<small>alho, embalagem, rótulo e tempero</small></dt><dd class="num">− ${brl(n.custoPotes)}</dd></div>
             <div class="menos"><dt>Entrega que você pagou</dt><dd class="num">− ${brl(n.entrega)}</dd></div>
-            <div class="menos"><dt>Outras despesas<small>gás, luz, divulgação</small></dt><dd class="num">− ${brl(n.outras)}</dd></div>
+            <div class="menos"><dt>Outras despesas<small>Uber, gráfica, gás, luz, divulgação</small></dt><dd class="num">− ${brl(n.outras)}</dd></div>
             <div class="total"><dt>Lucro</dt><dd class="num">${brl(n.lucro)}</dd></div>
             ${dzLinha}
             <div class="menos"><dt>Seu salário</dt><dd class="num">− ${brl(n.salarios)}</dd></div>
@@ -314,6 +314,7 @@
           ${atual ? `<p class="vazio" style="margin-top:12px">No pote da Alho e Afeto agora: <b>${brl(caixa)}</b>${n.aindaVai ? `. Ainda vai sair ${brl(n.aindaVai)} este mês.` : '.'}</p>` : ''}
           ${atual ? botaoSalario(C.salario(S, HOJE)) : ''}
         </section>
+        ${cartaoCustosNegocio(n, ym)}
         <div class="grade">
           <section class="cartao">
             <div class="cartao__cab"><h2>Os potes que saíram</h2><span class="rotulo">${plural(n.potes, 'pote', 'potes')}</span></div>
@@ -404,6 +405,30 @@
       <span class="item__corpo"><span class="item__titulo">${esc(v.cliente || 'Venda')}</span><span class="item__meta ${v.recebido ? '' : 'alerta'}">${esc(resumoItens(v))}${v.recebido ? '' : ' · a receber'}</span></span>
       <span class="item__valor num">${brl(c.total)}<small>deixou ${brl(c.lucro)}</small></span>
     </li>`;
+  }
+
+  /* o que saiu do pote da Alho e Afeto, por tipo (cor fixa por grupo) */
+  const GRUPOS_NEG = [
+    { id: 'alho', nome: 'Alho', cats: ['alho'], cor: 'var(--s4)' },
+    { id: 'potes', nome: 'Potes e tampas', cats: ['embalagem'], cor: 'var(--s2)' },
+    { id: 'rotulo', nome: 'Rótulos e gráfica', cats: ['rotulo', 'grafica'], cor: 'var(--s3)' },
+    { id: 'tempero', nome: 'Temperos', cats: ['tempero'], cor: 'var(--s1)' },
+    { id: 'entrega', nome: 'Entrega e Uber', cats: ['entrega', 'uber', '_entrega-vendas'], cor: 'var(--s5)' },
+    { id: 'outros', nome: 'Gás, luz, divulgação e outros', cats: ['producao', 'divulga', 'outros-n', 'dizimo'], cor: 'var(--s-outros)' },
+  ];
+  function cartaoCustosNegocio(n, ym) {
+    const porCat = {};
+    for (const l of n.saidasPagas) porCat[l.cat] = (porCat[l.cat] || 0) + l.valor;
+    if (n.entrega) porCat['_entrega-vendas'] = n.entrega;
+    const grupos = GRUPOS_NEG.map(g => ({ ...g, valor: C.soma(g.cats, c => porCat[c] || 0) })).filter(g => g.valor > 0);
+    const total = C.soma(grupos, g => g.valor);
+    const lista = [...n.saidasPagas].sort((a, b) => b.data.localeCompare(a.data));
+    return `<section class="cartao">
+      <div class="cartao__cab"><h2>O que saiu do pote</h2><button class="btn btn--peq btn--principal" type="button" data-acao="form" data-form="gastei-negocio">${ic('mais')}Gastei</button></div>
+      ${total ? rosca(grupos, total) : '<p class="vazio">Nenhum gasto do negócio neste mês.</p>'}
+      ${n.entrega ? `<p class="vazio" style="font-size:14px;margin-top:10px">Entrega e Uber inclui ${brl0(n.entrega)} de motoboy e Uber pagos nas vendas${n.frete ? `; você cobrou ${brl0(n.frete)} das clientes` : ''}.</p>` : ''}
+      ${lista.length ? `<details class="entradas-lista"><summary>Ver cada compra (${lista.length})</summary><ul class="lista">${lista.map(itemLanc).join('')}</ul></details>` : ''}
+    </section>`;
   }
 
   /* Casa */
@@ -844,15 +869,15 @@
   }
 
   /* Gastei / Nova conta */
-  function formGastei(modo = 'gastei') {
+  function formGastei(modo = 'gastei', poteIni = 'casa') {
     const conta = modo === 'conta';
-    const G = { pote: 'casa', cat: null, previsto: conta, recorrente: conta, quem: 'dri' };
+    const G = { pote: poteIni, cat: null, previsto: conta, recorrente: conta, quem: 'dri' };
     const cats = () => [...window.CATEGORIAS[G.pote], ...window.CATEGORIAS.ambos].filter(c => !(conta && (c.id === 'guardar' || c.id === 'divida')));
     abrirFolha(conta ? 'Nova conta a pagar' : 'Gastei', `${conta ? '' : voltarBtn}
       <div class="campo"><span>Quanto</span><label class="valor-grande"><span>R$</span><input id="g-valor" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Valor"></label></div>
-      <div class="campo"><span>De qual pote saiu?</span><div class="alterna" role="group" id="g-pote"><button type="button" data-pote="casa" aria-pressed="true">🏡 Casa</button><button type="button" data-pote="negocio" aria-pressed="false">🫙 Alho e Afeto</button></div></div>
+      <div class="campo"><span>De qual pote saiu?</span><div class="alterna" role="group" id="g-pote"><button type="button" data-pote="casa" aria-pressed="${G.pote === 'casa'}">🏡 Casa</button><button type="button" data-pote="negocio" aria-pressed="${G.pote === 'negocio'}">🫙 Alho e Afeto</button></div></div>
       <div class="campo"><span>Com o quê?</span><div class="chips" id="g-cats"></div></div>
-      <label class="campo"><span>Anotação <small style="font-weight:400">(se quiser)</small></span><input type="text" id="g-desc" placeholder="${conta ? 'Ex.: Conta de luz' : 'Ex.: Mercado do mês'}"></label>
+      <label class="campo"><span>Anotação <small style="font-weight:400">(se quiser)</small></span><input type="text" id="g-desc" placeholder="${conta ? 'Ex.: Conta de luz' : G.pote === 'negocio' ? 'Ex.: 50 potes com tampa' : 'Ex.: Mercado do mês'}"></label>
       ${conta ? '' : `<label class="marca-check"><input type="checkbox" id="g-previsto"> Ainda vou pagar (é uma conta)</label>`}
       <div id="g-conta" ${conta ? '' : 'hidden'}>
         <label class="campo"><span>Vence em</span><input type="date" id="g-venc" value="${HOJE}"></label>
@@ -1078,7 +1103,7 @@
     if (a === 'lancar') abrirLancar();
     else if (a === 'fechar') fecharFolha();
     else if (a === 'menu') menuMais();
-    else if (a === 'form') ({ vendi: () => formVendi(el.dataset.data), gastei: () => formGastei('gastei'), conta: () => formGastei('conta'), recebi: formRecebi, paguei: formPaguei, divida: formDivida })[el.dataset.form]();
+    else if (a === 'form') ({ vendi: () => formVendi(el.dataset.data), gastei: () => formGastei('gastei'), 'gastei-negocio': () => formGastei('gastei', 'negocio'), conta: () => formGastei('conta'), recebi: formRecebi, paguei: formPaguei, divida: formDivida })[el.dataset.form]();
     else if (a === 'salario') formSalario();
     else if (a === 'guardar') formGuardar(id);
     else if (a === 'pagar') pagar(id);
