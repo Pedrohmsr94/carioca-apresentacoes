@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel da Dri · Alho e Afeto</title>
+<meta name="claude:search" content="Protótipo de app de finanças para uma pequena marca caseira de alho triturado, com números de exemplo. Separa o dinheiro do negócio e o da casa em dois potes, mostra quanto ainda dá para gastar no mês, o lucro por pote, vendas por dia em colunas, contas a pagar e dívidas. Visual creme e verde-escuro, pensado para o celular, parecido com um app de controle financeiro pessoal.">
+<meta name="description" content="Protótipo do painel financeiro da Alho e Afeto, com dados de exemplo.">
+<meta name="theme-color" content="#F5ECDC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Painel da Dri">
+<link rel="icon" href="img/icone-32.png" type="image/png">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<link rel="preload" href="fontes/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fontes/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css?v=85c5a03a">
+</head>
+<body>
+<!--
+TESE: dois potes. O dinheiro da Alho e Afeto e o da casa nunca se misturam;
+a única ponte é o salário da Dri. A tela abre respondendo duas perguntas:
+"quanto ainda posso gastar em casa?" e "a Alho e Afeto deu dinheiro?".
+MODELO: Visor (visorfinance.app): número-herói, ritmo com linha tracejada,
+dica em frase, contas no topo, rosca de categorias. O que o Visor não tem e
+ela precisa: custo do pote pelo saco de alho, salário separado do lucro,
+dízimo sobre a base que ela escolher, dívida com data pra acabar.
+MUNDO: o site dela. Papel creme, cartão verde-mata, menu marrom-noite,
+trigo de destaque, Fraunces nos números, os potes de verdade nas fotos.
+Plano: ../PLANO.md
+-->
+<div class="app">
+  <aside class="lateral" aria-label="Menu">
+    <img class="lateral__logo" src="img/logo-creme-220.png" alt="Alho e Afeto" width="150" height="80">
+    <nav id="nav-lateral"></nav>
+    <button class="lateral__lancar" type="button" data-acao="lancar"></button>
+    <div class="lateral__pe">
+      <img src="img/dri-480.jpg" alt="" width="38" height="38">
+      <div><b>Dri</b><button type="button" data-acao="restaurar">Voltar ao exemplo</button></div>
+    </div>
+  </aside>
+
+  <div class="principal">
+    <header class="topo">
+      <img class="topo__logo" src="img/logo-cor-220.png" alt="Alho e Afeto" width="64" height="34">
+      <span class="topo__titulo" id="topo-titulo" aria-hidden="true"></span>
+    </header>
+    <div class="aviso-demo" role="note">
+      <span><b>Protótipo</b> com números de exemplo. O que você mexer fica neste aparelho.</span>
+      <button type="button" data-acao="restaurar">Recomeçar</button>
+    </div>
+    <main id="tela" class="tela" tabindex="-1"></main>
+  </div>
+
+  <nav class="barra" id="barra" aria-label="Menu"></nav>
+</div>
+
+<dialog class="folha" id="folha" aria-labelledby="folha-titulo">
+  <div class="folha__alca" aria-hidden="true"></div>
+  <div class="folha__topo">
+    <h2 id="folha-titulo"></h2>
+    <button type="button" class="icone-btn" data-acao="fechar" aria-label="Fechar"></button>
+  </div>
+  <div class="folha__corpo" id="folha-corpo"></div>
+</dialog>
+
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+<script src="dados.js?v=3a8eac15"></script>
+<script src="calc.js?v=979fddb2"></script>
+<script src="app.js?v=ef309269"></script>
+</body>
+</html>
