@@ -55,10 +55,13 @@ window.CATEGORIAS = {
   ambos: [
     { id: 'dizimo',     nome: 'Dízimo e oferta',  ic: '🙏' },
   ],
+  // de onde vem o dinheiro da casa
   entrada: [
-    { id: 'salario',    nome: 'Salário da Dri',   ic: '💛' },
-    { id: 'ajuda',      nome: 'Ajuda de casa',    ic: '🤝' },
-    { id: 'outra',      nome: 'Outra entrada',    ic: '➕' },
+    { id: 'salario',       nome: 'Salário da Alho e Afeto', ic: '💛', cor: 'var(--trigo-esc)' },
+    { id: 'aposentadoria', nome: 'Aposentadoria',           ic: '🏦', cor: 'var(--s2)' },
+    { id: 'marido',        nome: `Salário do ${window.MARCA.quemDivide}`, ic: '💼', cor: 'var(--s1)' },
+    { id: 'ajuda',         nome: 'Ajuda de alguém',         ic: '🤝', cor: 'var(--s4)' },
+    { id: 'outra',         nome: 'Outra entrada',           ic: '➕', cor: 'var(--s-outros)' },
   ],
 };
 
@@ -84,7 +87,7 @@ window.gerarExemplo = function gerarExemplo(hoje) {
   ];
 
   const S = {
-    versao: 3,
+    versao: 4,
     criadoEm: iso(A, M, D),
     saldoInicial: { negocio: 180, casa: 90, desde: iso(pa, pm, 1) },
     custo: { sacoPreco: 70, sacoKg: 10, potesPorSaco: 16, pote500: 2.10, pote250: 1.50, rotulo: 0.45, outros: 0.20 },
@@ -176,8 +179,10 @@ window.gerarExemplo = function gerarExemplo(hoje) {
       S.lanc.push({ id: id('l'), tipo: 'saida', pote: 'casa', cat, valor: valor + (passado ? entre(-9, 9) : 0), data: venc, venc, desc: window.CATEGORIAS.casa.find(c => c.id === cat).nome, status: pago ? 'pago' : 'previsto', recorrente: true, quem: quem || 'dri' });
     }
 
-    // outra entrada da casa (exemplo: ajuda pras contas)
-    S.lanc.push({ id: id('l'), tipo: 'entrada', pote: 'casa', cat: 'ajuda', valor: 1100, data: iso(a, m, Math.min(5, ate)), desc: 'Ajuda pras contas da casa', status: 'pago' });
+    // as outras entradas da casa (exemplo): aposentadoria e o salário do marido
+    if (ate >= 2) S.lanc.push({ id: id('l'), tipo: 'entrada', pote: 'casa', cat: 'aposentadoria', valor: 1100, data: iso(a, m, 2), desc: 'Aposentadoria', status: 'pago' });
+    if (ate >= 6) S.lanc.push({ id: id('l'), tipo: 'entrada', pote: 'casa', cat: 'marido', valor: 500, data: iso(a, m, 6), desc: `${window.MARCA.quemDivide} pras contas da casa`, status: 'pago' });
+    if (passado) S.lanc.push({ id: id('l'), tipo: 'entrada', pote: 'casa', cat: 'ajuda', valor: 80, data: iso(a, m, 19), desc: 'Presente da irmã', status: 'pago' });
 
     // dízimo: dado no primeiro domingo do mês
     let dom = 1; while (new Date(a, m, dom).getDay() !== 0) dom++;

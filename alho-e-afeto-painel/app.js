@@ -7,7 +7,7 @@
   'use strict';
   const C = window.Calc;
   const CHAVE = 'painel-dri-v1';
-  const VERSAO = 3;
+  const VERSAO = 4;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -429,6 +429,14 @@
           ${heroiCasa(casa, ym)}
           <section class="cartao">${tresCasa(casa)}${casa.doIsaac ? `<p class="vazio" style="margin-top:12px;font-size:14.5px">O ${esc(window.MARCA.quemDivide)} pagou ${brl0(casa.doIsaac)} de contas da casa. Isso não sai do seu pote.</p>` : ''}</section>
         </div>
+        <section class="cartao">
+          <div class="cartao__cab"><h2>De onde entrou</h2><button class="btn btn--peq" type="button" data-acao="form" data-form="recebi">${ic('mais')}Recebi</button></div>
+          ${casa.origens.length ? `<div class="origem-total"><b class="num">${brl0(casa.entrou)}</b><span>entraram na casa em ${esc(mesLongo(ym))}</span></div>
+          <div class="origem-barra" role="img" aria-label="${casa.origens.map(o => `${C.cat(o.cat).nome} ${brl0(o.valor)}`).join(', ')}">${casa.origens.map(o => `<i style="flex:${o.valor};background:${C.cat(o.cat).cor || 'var(--s-outros)'}"></i>`).join('')}</div>
+          <ul class="origens">${casa.origens.map(o => { const c = C.cat(o.cat); return `<li><span class="item__ic" aria-hidden="true">${c.ic}</span><span class="origens__nome"><i style="background:${c.cor || 'var(--s-outros)'}"></i>${esc(c.nome)}</span><b class="num">${brl0(o.valor)}<small>${Math.round((o.valor / casa.entrou) * 100)}%</small></b></li>`; }).join('')}</ul>
+          <details class="entradas-lista"><summary>Ver cada entrada (${casa.entradas.length})</summary><ul class="lista">${[...casa.entradas].sort((a, b) => b.data.localeCompare(a.data)).map(itemLanc).join('')}</ul></details>`
+          : '<p class="vazio">Nada entrou ainda neste mês.</p>'}
+        </section>
         <section class="cartao">
           <div class="cartao__cab"><h2>Pra onde foi</h2><span class="rotulo">${brl0(casa.gastosTotal)}</span></div>
           ${grupos.length ? rosca(grupos, casa.gastosTotal) : '<p class="vazio">Nada gasto neste mês.</p>'}
@@ -885,14 +893,15 @@
   /* Recebi */
   function formRecebi() {
     const ct = C.contas(S, HOJE);
-    const R = { pote: 'casa', cat: 'ajuda' };
+    const R = { pote: 'casa', cat: 'aposentadoria' };
     abrirFolha('Recebi', `${voltarBtn}
       ${ct.receber.length ? `<p class="rotulo" style="margin:14px 0 4px">Quem te devia</p><ul class="lista">${ct.receber.map(v => `<li class="item"><span class="item__ic"><img src="${C.sabor(v.itens[0].sabor).img}" alt="" width="42" height="42"></span><span class="item__corpo"><span class="item__titulo">${esc(v.cliente || 'Venda')}</span><span class="item__meta">${esc(resumoItens(v))}</span></span><span class="item__valor num">${brl(C.venda(S, v).total)}</span><span class="item__acao"><button class="btn btn--peq btn--principal" type="button" data-acao="receber" data-id="${v.id}">Recebi</button></span></li>`).join('')}</ul>` : ''}
-      <p class="rotulo" style="margin:22px 0 4px">Outra entrada</p>
+      <p class="rotulo" style="margin:22px 0 4px">Dinheiro que entrou</p>
       <div class="campo"><label class="valor-grande"><span>R$</span><input id="r-valor" inputmode="decimal" placeholder="0" aria-label="Valor"></label></div>
-      <div class="campo"><span>Em qual pote?</span><div class="alterna" role="group" id="r-pote"><button type="button" data-pote="casa" aria-pressed="true">🏡 Casa</button><button type="button" data-pote="negocio" aria-pressed="false">🫙 Alho e Afeto</button></div></div>
       <div class="campo"><span>De onde veio?</span><div class="chips" id="r-cats">${window.CATEGORIAS.entrada.filter(c => c.id !== 'salario').map(c => `<button type="button" class="chip" data-cat="${c.id}" aria-pressed="${c.id === R.cat}"><span class="ch-ic" aria-hidden="true">${c.ic}</span>${esc(c.nome)}</button>`).join('')}</div></div>
-      <label class="campo"><span>Anotação <small style="font-weight:400">(se quiser)</small></span><input type="text" id="r-desc" placeholder="Ex.: ${esc(window.MARCA.quemDivide)} ajudou na luz"></label>
+      <div class="campo"><span>Em qual pote?</span><div class="alterna" role="group" id="r-pote"><button type="button" data-pote="casa" aria-pressed="true">🏡 Casa</button><button type="button" data-pote="negocio" aria-pressed="false">🫙 Alho e Afeto</button></div></div>
+      <label class="campo"><span>Anotação <small style="font-weight:400">(se quiser)</small></span><input type="text" id="r-desc" placeholder="Ex.: aposentadoria de dezembro"></label>
+      <label class="campo"><span>Quando</span><input type="date" id="r-data" value="${HOJE}" max="${HOJE}"></label>
       <p class="vazio" style="font-size:14px;margin-top:10px">Venda não entra aqui: use <b>Vendi</b>. Seu salário também não: ele sai do pote da Alho e Afeto pelo botão <b>Pagar meu salário</b>.</p>
       <div class="form-pe"><button class="btn btn--principal btn--largo" type="button" id="r-salvar">Anotar entrada</button></div>`, corpo => {
       corpo.addEventListener('click', e => {
@@ -903,7 +912,7 @@
           const valor = lerValor($('#r-valor', corpo).value);
           if (!valor) { aviso('Falta o valor.'); return; }
           const antes = foto();
-          S.lanc.push({ id: nid('l'), tipo: 'entrada', pote: R.pote, cat: R.cat, valor, data: HOJE, desc: $('#r-desc', corpo).value.trim() || C.cat(R.cat).nome, status: 'pago' });
+          S.lanc.push({ id: nid('l'), tipo: 'entrada', pote: R.pote, cat: R.cat, valor, data: $('#r-data', corpo).value || HOJE, desc: $('#r-desc', corpo).value.trim() || C.cat(R.cat).nome, status: 'pago' });
           fecharFolha(); mudou(`Entrada anotada: ${brl(valor)}.`, antes);
         }
       });

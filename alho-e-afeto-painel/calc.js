@@ -169,12 +169,15 @@
     const diff = Math.round(idealHoje - gasto); // + = abaixo do ritmo
     const entradas = S.lanc.filter(l => doMes(l.data, ym) && l.status === 'pago' && ((l.tipo === 'entrada' && l.pote === 'casa') || (l.tipo === 'transf' && l.para === 'casa')));
     const entrou = C.soma(entradas, l => l.valor);
+    const porOrigem = {};
+    for (const l of entradas) { const k = l.tipo === 'transf' ? 'salario' : l.cat; porOrigem[k] = (porOrigem[k] || 0) + l.valor; }
+    const origens = Object.entries(porOrigem).map(([cat, valor]) => ({ cat, valor })).sort((a, b) => b.valor - a.valor);
     const saiu = C.soma(daDri, l => l.valor);
     const porCat = {};
     for (const l of daDri) { if (l.cat === 'guardar') continue; porCat[l.cat] = (porCat[l.cat] || 0) + l.valor; }
     const cats = Object.entries(porCat).map(([cat, valor]) => ({ cat, valor })).sort((a, b) => b.valor - a.valor);
     const doIsaac = C.soma(pagasMes.filter(l => l.quem === 'isaac'), l => l.valor);
-    return { limite, dias, diaHoje, gasto, pode, restantes, porDia, serie, diff, entrou, saiu, sobrou: entrou - saiu, cats, gastosTotal: C.soma(cats, c => c.valor), doIsaac, diaADia, daDri };
+    return { limite, dias, diaHoje, gasto, pode, restantes, porDia, serie, diff, entrou, origens, entradas, saiu, sobrou: entrou - saiu, cats, gastosTotal: C.soma(cats, c => c.valor), doIsaac, diaADia, daDri };
   };
 
   /* ─── contas: a pagar e a receber ───────────────────────── */

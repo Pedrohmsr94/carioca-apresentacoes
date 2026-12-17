@@ -494,3 +494,31 @@ body.rolou .topo { box-shadow: 0 1px 0 var(--linha); }
 .dia-grupo .lista > .item:first-child { padding-top: 10px; }
 .muse { max-width: 760px; }
 @media (min-width: 640px) { .destaques { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* casa: de onde entrou */
+.origem-total b { display: block; font: 600 30px/1.1 var(--titulo); font-variation-settings: "opsz" 72; }
+.origem-total span { font-size: 14.5px; color: var(--tinta-2); }
+.origem-barra { display: flex; gap: 2px; height: 14px; border-radius: 7px; overflow: hidden; margin: 12px 0 6px; }
+.origem-barra i { display: block; height: 100%; transform-origin: left; animation: cresce-x .8s var(--sai) both; }
+.origens { list-style: none; margin: 0; padding: 0; }
+.origens li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--linha); }
+.origens li:first-child { border-top: 0; }
+.origens .item__ic { width: 38px; height: 38px; font-size: 18px; }
+.origens__nome { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15.5px; }
+.origens__nome i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.origens b { font-weight: 700; white-space: nowrap; }
+.origens small { margin-left: 6px; font-weight: 500; font-size: 13px; color: var(--tinta-3); }
+.entradas-lista { margin-top: 10px; }
+.entradas-lista summary { cursor: pointer; color: var(--trigo-esc); font-weight: 600; font-size: 15px; padding: 6px 0; list-style: none; }
+.entradas-lista summary::-webkit-details-marker { display: none; }
+.entradas-lista summary::after { content: " ▾"; }
+.entradas-lista[open] summary::after { content: " ▴"; }
+
+/* valor grande: sem a borda do campo comum */
+.campo .valor-grande input { width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; font: 600 44px/1.1 var(--titulo); outline: 0; }
+/* rosca no celular: o desenho em cima, a legenda inteira embaixo */
+@media (max-width: 560px) {
+  .rosca { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .rosca svg { width: 168px; height: 168px; }
+  .rosca .legenda { width: 100%; }
+}
