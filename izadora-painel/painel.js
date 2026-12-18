@@ -456,6 +456,7 @@
     return `<article class="caso lead" draggable="true" data-lead="${c.id}" tabindex="0" aria-label="${esc(c.nome)}, ${nomeEtapa(k)}">
       <span class="caso__familia">${esc(c.nome)}</span><span class="caso__servico">${esc(c.servico || c.assunto)}</span>
       ${c.proxTexto && k !== 'fechou' ? `<span class="lead__prox${atras ? ' alerta' : c.proxData === H ? ' hoje' : ''}">${ic('relogio')}<span>${esc(c.proxTexto)} · ${c.proxData === H ? 'hoje' : relativo(c.proxData)}</span></span>` : ''}
+      ${MODS.map(m => m.seloLead ? m.seloLead(c) : '').join('')}
       <div class="caso__pe"><span>${esc(c.canal)} · ${k === 'fechou' ? `fechou ${relativo(c.etapaDesde || c.desde)}` : dias > 0 ? `${dias} ${dias === 1 ? 'dia' : 'dias'} aqui` : 'hoje'}</span>${c.valor ? `<span class="num">${brl(c.valor)}</span>` : ''}</div>
       ${i >= 0 && i < ETAPAS_F.length - 1 ? `<button class="icone-btn caso__avancar" data-acao="avancar-lead" data-id="${c.id}" aria-label="Mover pra ${ETAPAS_F[i + 1][1]}" title="Mover pra ${ETAPAS_F[i + 1][1]}">${ic('seta')}</button>` : ''}</article>`;
   }
@@ -479,6 +480,7 @@
     const k = novo ? 'chegou' : etapaDe(x);
     abrirFolha(novo ? 'Novo contato' : x.nome, `<form class="form" id="f-lead" autocomplete="off">
       ${novo ? '' : `<div class="lead-etapas">${ETAPAS_F.concat([['perdido', 'Não fechou']]).map(([e, r]) => `<span class="${e === k ? 'ativa' : ''}">${r}</span>`).join('')}</div>`}
+      ${novo ? '' : MODS.map(m => m.blocoLead ? m.blocoLead(x) : '').join('')}
       <div class="grade-campos">
         <label class="campo"><span>Nome</span><input name="nome" value="${esc(x.nome)}" required></label>
         <label class="campo"><span>Telefone</span><input name="telefone" value="${esc(x.telefone || '')}" inputmode="tel" placeholder="(18) 00000-0000"></label>
@@ -615,7 +617,7 @@
     const linhasE = ps.map(p => {
       const k = caso(p.casoId), c = k && cliente(k.clienteId);
       return `<tr><td><span class="nome">${esc(nomeFamilia(c))}</span><span class="sub">${esc(k ? k.servico : '')} · parcela ${p.n} de ${p.de}</span></td><td class="num">${dataCurta(p.vencimento)}</td><td class="direita num">${brl(p.valor)}</td><td class="some-movel">${situ(p, 'Pago')}</td>
-        <td class="direita">${p.pagoEm ? `<button class="btn btn--peq btn--texto" data-acao="desfazer-baixa" data-id="${p.id}">Desfazer</button>` : `<button class="btn btn--peq btn--escuro" data-acao="baixa" data-id="${p.id}">Dar baixa</button>`}</td></tr>`;
+        <td class="direita">${p.pagoEm ? (MODS.map(m => m.acoesParcela ? m.acoesParcela(p) : '').join('') || `<button class="btn btn--peq btn--texto" data-acao="desfazer-baixa" data-id="${p.id}">Desfazer</button>`) : `<button class="btn btn--peq btn--escuro" data-acao="baixa" data-id="${p.id}">Dar baixa</button>`}</td></tr>`;
     }).join('');
     const linhasS = cs.map(c => `<tr class="clicavel" data-acao="abrir-conta" data-id="${c.id}"><td><span class="nome">${esc(c.descricao)}</span><span class="sub">${esc(c.categoria)}${c.recorrente ? ' · todo mês' : ''}</span></td><td class="num">${dataCurta(c.vencimento)}</td><td class="direita num">${brl(c.valor)}</td><td class="some-movel">${situ(c, 'Paga')}</td>
         <td class="direita">${c.pagoEm ? `<button class="btn btn--peq btn--texto" data-acao="desfazer-conta" data-id="${c.id}">Desfazer</button>` : `<button class="btn btn--peq btn--escuro" data-acao="pagar-conta" data-id="${c.id}">Paguei</button>`}</td></tr>`).join('');
@@ -670,6 +672,7 @@
     const f = foto(); p.pagoEm = hoje(); marcarGuia('baixa'); salvar(); render();
     const k = caso(p.casoId);
     aviso(`Baixa de ${brl(p.valor)} de ${nomeFamilia(cliente(k.clienteId))}.`, voltar(f));
+    MODS.forEach(m => m.aoDarBaixa && m.aoDarBaixa(p));
   }
 
   /* ================= FOLHA LATERAL ================= */
@@ -815,6 +818,7 @@
       <div class="ficha__bloco"><h3>Casos</h3>${ks.length ? `<ul class="mini-lista">${ks.map(k => `<li><a href="#" data-acao="abrir-caso" data-id="${k.id}">${esc(k.servico)}</a><span class="selo ${k.etapa === 'Concluído' ? 'selo--ok' : ''}">${esc(k.etapa)}</span></li>`).join('')}</ul>` : '<p class="vazio" style="padding:0">Nenhum caso ainda.</p>'}</div>
       ${ps.length ? `<div class="ficha__bloco"><h3>Honorários</h3><p style="margin:0" class="num">${brl(pago)} recebidos de ${brl(total)}.${prox ? ` Próxima parcela: ${brl(prox.valor)} em ${dataCurta(prox.vencimento)}${prox.vencimento < hoje() ? ' <span class="status-vencido">(vencida)</span>' : ''}.` : ' Tudo quitado.'}</p></div>` : ''}
       <div class="ficha__bloco"><h3>Próximos compromissos</h3>${evs.length ? `<ul class="mini-lista">${evs.map(e => `<li><span>${esc(e.titulo)}</span><span class="num">${dataCurta(e.data)}, ${horaBonita(e.inicio)}</span></li>`).join('')}</ul>` : '<p class="vazio" style="padding:0">Nada marcado.</p>'}</div>
+      ${MODS.map(m => m.blocoFicha ? m.blocoFicha(c) : '').join('')}
       <label class="campo"><span>Anotações</span><textarea id="ficha-notas" data-sem-foco="1" placeholder="O que você precisa lembrar dessa família">${esc(c.notas || '')}</textarea><small>Salva sozinho.</small></label>
       <div class="form__acoes" style="justify-content:flex-start"><button type="button" class="btn" data-acao="editar-familia" data-id="${c.id}">${ic('seguir')}Editar</button><button type="button" class="btn" data-acao="novo-caso" data-id="${c.id}">${ic('mais2')}Caso</button><button type="button" class="btn" data-acao="novo-evento" data-cliente="${c.id}">${ic('agenda')}Compromisso</button><button type="button" class="btn btn--texto" data-acao="drive">${ic('pasta')}Pasta no Drive</button></div></div>`, corpo => {
       $('#ficha-notas', corpo).addEventListener('change', e => { c.notas = e.target.value; salvar(); aviso('Anotação salva.'); });
@@ -1062,7 +1066,8 @@
   window.PainelAPI = {
     get S() { return S; }, $, $$, esc, ic, aviso, abrirFolha, fecharFolha, salvar, render, foto, voltar, marcarGuia, painel,
     hoje, addDias, diffDias, parse, iso, dataCurta, dataMedia, dataLonga, relativo, brl, plural, novoId, cap, SEMANA, MESES,
-    cliente, caso, nomeFamilia, primeiro, horaBonita, telaAtual
+    cliente, caso, nomeFamilia, primeiro, horaBonita, telaAtual,
+    criarParcelas, etapaDe, abrirLead, SERV
   };
   S = carregar();
   MODS.forEach(m => m.iniciar && m.iniciar());

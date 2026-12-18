@@ -106,6 +106,9 @@
 .est-passos li::before { content: ""; position: absolute; left: 0; top: 2px; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--linha-forte); }
 .est-passos li.agora { color: var(--tinta); font-weight: 500; }
 .est-passos li.agora::before { border-color: var(--coral-esc); border-top-color: transparent; animation: gira .8s linear infinite; }
+/* a classe .agora do painel.css é a linha do "agora" da agenda (absoluta, deslocada 64px): aqui ela não vale */
+.est-passos li.agora { left: auto; right: auto; height: auto; border-top: 0; z-index: auto; pointer-events: auto; }
+.est-passos li.agora::before { background: none; }
 .est-passos li.feito { color: var(--tinta-2); }
 .est-passos li.feito::before { background: var(--petroleo); border-color: var(--petroleo); }
 .est-saiu { margin-top: 16px; padding: 16px 18px; border-radius: 14px; background: rgba(46, 95, 127, .08); display: grid; gap: 6px; }
